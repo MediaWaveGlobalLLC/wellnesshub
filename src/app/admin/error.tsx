@@ -29,7 +29,7 @@ export default function ErrorAdmin({
         onReintentar={reset}
       />
       {error.digest && (
-        <p className="mt-6 text-center text-[0.65rem] text-text-muted">
+        <p className="mt-6 text-center text-sm text-text-muted">
           Referencia: {error.digest}
         </p>
       )}

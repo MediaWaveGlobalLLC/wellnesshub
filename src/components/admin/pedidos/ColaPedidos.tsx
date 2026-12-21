@@ -1,157 +1,138 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
-import { Badge, Card } from "@/components/ui/Surface";
+import { useAccion } from "@/components/admin/marco/Avisos";
+import { Espera } from "@/components/admin/ui/Espera";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/states";
-import { CheckIcon } from "@/components/icons";
-import { avanzarPedido, type Resultado } from "@/lib/admin/acciones";
+import { BagIcon } from "@/components/icons";
+import { avanzarPedido } from "@/lib/admin/acciones";
+import { hora } from "@/lib/admin/formato";
 import { formatearDolares } from "@/lib/loyalty";
 import type { PedidoEnCola } from "@/lib/services/operaciones";
 
 /**
- * La cola del mostrador.
+ * La cola del mostrador: dos columnas y un botón grande por pedido.
  *
- * Un pedido pagado entra como «Pagado», se marca «Preparando» cuando alguien lo
- * empieza y «Entregado» cuando sale por la barra. Solo hacia delante.
+ * Un pedido entra en «Nuevos», pasa a «Preparando» cuando alguien lo empieza y
+ * desaparece al entregarlo. Solo hacia delante.
  */
-
-const TONO: Record<PedidoEnCola["estado"], "exito" | "aviso"> = {
-  pagado: "aviso",
-  preparando: "exito",
-};
-
-const NOMBRE: Record<PedidoEnCola["estado"], string> = {
-  pagado: "Pagado",
-  preparando: "Preparando",
-};
-
-const METODO: Record<string, string> = {
-  wallet: "saldo",
-  stripe: "tarjeta",
-};
-
-function hora(iso: string | null): string {
-  if (!iso) return "";
-  return new Intl.DateTimeFormat("es-PR", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/Puerto_Rico",
-  }).format(new Date(iso));
-}
-
 export function ColaPedidos({ pedidos }: { pedidos: PedidoEnCola[] }) {
-  const router = useRouter();
-  const [pendiente, iniciar] = useTransition();
-  const [aviso, setAviso] = useState<{ tono: "ok" | "error"; texto: string } | null>(null);
-
-  function ejecutar(fn: () => Promise<Resultado>) {
-    setAviso(null);
-    iniciar(async () => {
-      const r = await fn();
-      if (r.ok) {
-        setAviso({ tono: "ok", texto: r.mensaje });
-        router.refresh();
-      } else {
-        setAviso({ tono: "error", texto: r.error });
-      }
-    });
+  if (pedidos.length === 0) {
+    return (
+      <EmptyState
+        icono={<BagIcon size={40} className="mx-auto" />}
+        titulo="No hay pedidos en cola"
+        descripcion="Cuando alguien pague un pedido en la web, aparecerá aquí sin recargar la página."
+      />
+    );
   }
 
+  const nuevos = pedidos.filter((p) => p.estado === "pagado");
+  const preparando = pedidos.filter((p) => p.estado === "preparando");
+
   return (
-    <>
-      {aviso && (
-        <p
-          role={aviso.tono === "error" ? "alert" : "status"}
-          className={`mt-5 flex items-start gap-1.5 text-sm ${
-            aviso.tono === "error" ? "text-danger" : "text-olive"
-          }`}
-        >
-          {aviso.tono === "ok" && <CheckIcon size={15} />}
-          {aviso.texto}
-        </p>
-      )}
+    <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-6">
+      <Columna titulo="Nuevos" total={nuevos.length} vacio="Ningún pedido nuevo.">
+        {nuevos.map((p) => (
+          <Pedido key={p.id} pedido={p} />
+        ))}
+      </Columna>
+      <Columna titulo="Preparando" total={preparando.length} vacio="Nada en preparación.">
+        {preparando.map((p) => (
+          <Pedido key={p.id} pedido={p} />
+        ))}
+      </Columna>
+    </div>
+  );
+}
 
-      {pedidos.length === 0 ? (
-        <Card className="mt-6 p-8">
-          <EmptyState
-            titulo="Nada en cola"
-            descripcion="Cuando alguien pague un pedido desde la web, aparecerá aquí con su número y lo que lleva."
-          />
-        </Card>
-      ) : (
-        <ul className="mt-6 space-y-3">
-          {pedidos.map((p) => (
-            <li key={p.id}>
-              <Card className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-display text-xl text-espresso">
-                      {p.numero}
-                      <span className="ml-3 text-sm font-normal text-text-muted">
-                        {formatearDolares(p.totalCents)}
-                        {/*
-                          La propina se dice aparte y solo cuando la hay. Metida
-                          dentro del total sería invisible, y una propina que
-                          nadie ve es una propina que nadie reparte.
-                        */}
-                        {p.propinaCents > 0 && (
-                          <span className="text-terracota">
-                            {" "}
-                            (incl. {formatearDolares(p.propinaCents)} de propina)
-                          </span>
-                        )}
-                        {p.metodoPago && ` · ${METODO[p.metodoPago] ?? p.metodoPago}`}
-                        {p.pagado && ` · ${hora(p.pagado)}`}
-                      </span>
-                    </p>
+function Columna({
+  titulo,
+  total,
+  vacio,
+  children,
+}: {
+  titulo: string;
+  total: number;
+  vacio: string;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <h2 className="mb-4 flex items-baseline gap-3 border-b-2 border-espresso pb-2.5 font-display text-2xl">
+        {titulo}
+        <span className="tabular-nums text-text-muted">{total}</span>
+      </h2>
+      {total === 0 ? <p className="py-3 text-text-muted">{vacio}</p> : <ul className="space-y-4">{children}</ul>}
+    </section>
+  );
+}
 
-                    {p.lineas && (
-                      <p className="mt-1.5 leading-snug text-espresso">{p.lineas}</p>
-                    )}
+function Pedido({ pedido: p }: { pedido: PedidoEnCola }) {
+  const { ejecutar, pendiente } = useAccion();
+  const nuevo = p.estado === "pagado";
+  const pasar = (estado: "preparando" | "entregado") =>
+    ejecutar(() => avanzarPedido({ orderId: p.id, estado }));
 
-                    <p className="mt-1 text-sm text-text-muted">
-                      {p.persona ?? p.email ?? "Sin nombre"}
-                    </p>
-                  </div>
+  return (
+    <li className="rounded-md bg-surface p-5 shadow-card">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="truncate font-display text-2xl leading-tight">{p.persona ?? p.email ?? "Sin nombre"}</p>
+          <p className="mt-1 text-text-muted">
+            {p.numero}
+            {p.pagado && ` · ${hora(p.pagado)}`}
+          </p>
+        </div>
+        <Espera desde={p.pagado} className="shrink-0 pt-1 text-lg" />
+      </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Badge tono={TONO[p.estado]}>{NOMBRE[p.estado]}</Badge>
-
-                    {p.estado === "pagado" && (
-                      <Button
-                        type="button"
-                        size="md"
-                        variant="secundario"
-                        cargando={pendiente}
-                        onClick={() =>
-                          ejecutar(() => avanzarPedido({ orderId: p.id, estado: "preparando" }))
-                        }
-                      >
-                        Preparando
-                      </Button>
-                    )}
-
-                    <Button
-                      type="button"
-                      size="md"
-                      variant="forest"
-                      cargando={pendiente}
-                      onClick={() =>
-                        ejecutar(() => avanzarPedido({ orderId: p.id, estado: "entregado" }))
-                      }
-                    >
-                      Entregado
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </li>
-          ))}
+      {p.lineas && (
+        <ul className="mt-4 space-y-1.5 border-t border-border pt-4 text-lg leading-snug">
+          {p.lineas.split(" · ").map((linea, i) => {
+            const [, cantidad, nombre] = /^(\d+)×\s*(.+)$/.exec(linea) ?? [null, null, linea];
+            return (
+              <li key={i} className="flex gap-3">
+                {cantidad && <strong className="min-w-7 tabular-nums text-primary-hover">{cantidad}×</strong>}
+                <span>{nombre}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
-    </>
+
+      {/* La propina se dice aparte: una propina que nadie ve es una que nadie reparte. */}
+      <p className="mt-4 text-text-muted">
+        {formatearDolares(p.totalCents)}
+        {p.metodoPago && (p.metodoPago === "wallet" ? ", pagado con saldo" : ", pagado con tarjeta")}
+        {p.propinaCents > 0 && (
+          <strong className="text-espresso"> · propina {formatearDolares(p.propinaCents)}</strong>
+        )}
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <Button
+          type="button"
+          variant={nuevo ? "primario" : "forest"}
+          cargando={pendiente}
+          className="min-h-14 flex-1 text-lg"
+          onClick={() => pasar(nuevo ? "preparando" : "entregado")}
+        >
+          {nuevo ? "Empezar" : "Entregado"}
+        </Button>
+        {nuevo && (
+          <button
+            type="button"
+            disabled={pendiente}
+            onClick={() => pasar("entregado")}
+            className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-50"
+          >
+            Ya lo entregué
+          </button>
+        )}
+      </div>
+    </li>
   );
 }

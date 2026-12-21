@@ -52,7 +52,7 @@ export function Tabla({
                 key={c.clave}
                 scope="col"
                 className={[
-                  "pb-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-text-muted",
+                  "pb-2.5 text-sm font-semibold text-text-muted",
                   c.numerica ? "text-right" : "text-left",
                   c.secundaria ? "hidden sm:table-cell" : "",
                 ].join(" ")}
@@ -85,7 +85,7 @@ export function Celda({
   principal?: boolean;
 }) {
   const clases = [
-    "py-3 align-top text-sm",
+    "py-3.5 align-top text-[0.95rem]",
     numerica
       ? // `tabular-nums` alinea los dígitos en columna: sin ello, un 1 ocupa
         // menos que un 8 y los importes bailan.

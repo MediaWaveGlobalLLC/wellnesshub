@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteServicio, servicioDisponible } from "@/lib/supabase/admin";
 import { puede, type Permiso, type Rol } from "./permisos";
@@ -19,8 +21,14 @@ import { puede, type Permiso, type Rol } from "./permisos";
 
 export type Actor = { id: string; email: string | null; rol: Rol };
 
-/** Devuelve el actor si tiene permisos administrativos; si no, null. */
-export async function exigirAdmin(): Promise<Actor | null> {
+/**
+ * Devuelve el actor si tiene permisos administrativos; si no, null.
+ *
+ * `cache` recuerda la respuesta SOLO durante la petición en curso. El layout y
+ * la página siguen comprobando cada uno por su cuenta, pero Supabase se pregunta
+ * una vez en lugar de dos. En una server action no hay caché: se vuelve a mirar.
+ */
+export const exigirAdmin = cache(async (): Promise<Actor | null> => {
   if (!servicioDisponible()) return null;
 
   const supabase = await crearClienteServidor();
@@ -80,7 +88,7 @@ export async function exigirAdmin(): Promise<Actor | null> {
   }
 
   return null;
-}
+});
 
 /**
  * Como `exigirAdmin`, pero además exige que sea dueña.

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Alert } from "@/components/ui/Surface";
+import { RefrescoSolo } from "@/components/admin/marco/RefrescoSolo";
 import { ColaPedidos } from "@/components/admin/pedidos/ColaPedidos";
+import { Ayuda, Cabecera } from "@/components/admin/ui/Cabecera";
 import { actorPuede, exigirAdmin } from "@/lib/services/admin-service";
 import { listarColaPedidos } from "@/lib/services/operaciones";
 
 export const metadata: Metadata = {
-  title: "Pedidos · Administración",
+  title: "Pedidos · Panel",
   robots: { index: false, follow: false },
 };
 
@@ -29,26 +30,19 @@ export default async function PedidosPage() {
 
   return (
     <>
-      <div>
-        <h1 className="font-display text-2xl text-espresso">Pedidos</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Lo pagado y sin entregar. El más antiguo primero.
-        </p>
-      </div>
-
-      <Alert titulo="Solo aparece lo que ya está cobrado">
-        <p>
-          Un pedido sin pagar no entra aquí. Da igual si se abandonó a medias o si el pago se
-          quedó en el aire: hasta que el cobro no está confirmado, no hay nada que preparar.
-        </p>
-        <p className="mt-2">
-          Los estados solo avanzan. Si algo sale mal después de entregar, se arregla con un ajuste
-          de saldo o de puntos desde la ficha de esa persona — un movimiento nuevo y con su motivo,
-          nunca borrando el anterior.
-        </p>
-      </Alert>
-
+      <RefrescoSolo />
+      <Cabecera titulo="Pedidos" descripcion="El más antiguo va primero. Esta pantalla se actualiza sola." />
       <ColaPedidos pedidos={pedidos} />
+      <Ayuda titulo="Cómo funciona la cola">
+        <p>
+          Aquí solo entra lo que ya está <strong>cobrado</strong>. Si alguien dejó un pedido a medias
+          o su pago no se confirmó, no aparece.
+        </p>
+        <p>
+          Los pedidos solo avanzan. Si algo salió mal después de entregar, se arregla devolviendo
+          saldo o puntos desde la ficha del cliente.
+        </p>
+      </Ayuda>
     </>
   );
 }

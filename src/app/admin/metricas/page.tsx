@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Card } from "@/components/ui/Surface";
+import { Ayuda, Cabecera } from "@/components/admin/ui/Cabecera";
 import { EmptyState } from "@/components/states";
 import { GraficaBarras, GraficaLinea } from "@/components/admin/graficas/Grafica";
 import { SelectorRango } from "@/components/admin/SelectorRango";
@@ -12,7 +12,7 @@ import { esRangoValido, seriesDe, total, type ClaveRango } from "@/lib/services/
 import { formatearDolares, formatearPuntos } from "@/lib/loyalty";
 
 export const metadata: Metadata = {
-  title: "Métricas · Administración",
+  title: "Cifras · Panel",
   robots: { index: false, follow: false },
 };
 
@@ -22,21 +22,27 @@ export const dynamic = "force-dynamic";
 const DINERO = (v: number) => formatearDolares(v);
 const NUMERO = (v: number) => formatearPuntos(v);
 
+/** Una cifra grande y su gráfica. La respuesta primero; el detalle, debajo. */
 function Seccion({
   titulo,
+  cifra,
   descripcion,
+  ancha,
   children,
 }: {
   titulo: string;
+  cifra: string;
   descripcion: string;
+  ancha?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Card className="p-5 sm:p-6">
-      <h2 className="font-display text-xl text-espresso">{titulo}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-text-muted">{descripcion}</p>
-      <div className="mt-5">{children}</div>
-    </Card>
+    <section className={`min-w-0 rounded-md bg-surface p-5 shadow-card sm:p-7 ${ancha ? "xl:col-span-2" : ""}`}>
+      <h2 className="font-semibold">{titulo}</h2>
+      <p className="mt-1 font-display text-5xl leading-tight tracking-[-0.025em]">{cifra}</p>
+      <p className="mt-1.5 text-text-muted">{descripcion}</p>
+      <div className="mt-6">{children}</div>
+    </section>
   );
 }
 
@@ -54,14 +60,7 @@ export default async function MetricasPage({
   const [resumen, series] = await Promise.all([
     obtenerResumen(),
     seriesDe(
-      [
-        "altas",
-        "credito_emitido",
-        "credito_canjeado",
-        "giftcards_gmv",
-        "puntos_emitidos",
-        "puntos_canjeados",
-      ],
+      ["altas", "credito_emitido", "credito_canjeado", "giftcards_gmv", "puntos_emitidos", "puntos_canjeados"],
       rango
     ),
   ]);
@@ -77,73 +76,70 @@ export default async function MetricasPage({
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl text-espresso">Métricas</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Todo lo que se puede calcular con los datos que ya existen.
-          </p>
-        </div>
-
+      <Cabecera titulo="Cifras" descripcion="Lo que ha pasado en la web en el periodo que elijas.">
         <SelectorRango base="/admin/metricas" actual={rango} />
-      </div>
+      </Cabecera>
 
       {!hayAlgo ? (
-        <Card className="mt-6 p-8">
-          <EmptyState
-            titulo="Todavía no hay movimiento"
-            descripcion="En cuanto haya altas, gift cards o ajustes de crédito, las gráficas se llenan solas. No hace falta configurar nada."
-          />
-        </Card>
+        <EmptyState
+          titulo="Todavía no hay movimiento"
+          descripcion="En cuanto alguien se registre o compre una gift card, las gráficas se llenan solas."
+        />
       ) : (
-        <div className="mt-6 space-y-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
           <Seccion
-            titulo="Comunidad"
-            descripcion={`${total(altas)} cuenta${total(altas) === 1 ? "" : "s"} nueva${total(altas) === 1 ? "" : "s"} en el periodo. De los ${resumen.miembros} miembros, ${resumen.perfilVisitado} han llegado a entrar en su perfil.`}
+            titulo="Clientes nuevos"
+            cifra={formatearPuntos(total(altas))}
+            descripcion={`En total son ${formatearPuntos(resumen.miembros)}.`}
           >
             <GraficaBarras serie={altas} titulo="Cuentas nuevas por periodo" formato={NUMERO} />
           </Seccion>
 
           <Seccion
-            titulo="Crédito de tienda"
-            descripcion={`Entraron ${formatearDolares(total(emitido))} y se gastaron ${formatearDolares(total(canjeado))}. Hoy quedan ${formatearDolares(resumen.saldoTotalCents)} sin usar.`}
-          >
-            <GraficaLinea serie={emitido} titulo="Crédito que entra" formato={DINERO} />
-            <div className="mt-6">
-              <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-text-muted">
-                Crédito gastado
-              </p>
-              <GraficaBarras serie={canjeado} titulo="Crédito que sale" formato={DINERO} />
-            </div>
-          </Seccion>
-
-          <Seccion
-            titulo="Gift cards"
-            descripcion={`${formatearDolares(total(gmv))} cobrados en el periodo. Sin canjear hay ${formatearDolares(resumen.giftcardsBreakageCents)} en ${resumen.giftcardsSinCanjear} tarjeta${resumen.giftcardsSinCanjear === 1 ? "" : "s"}.`}
+            titulo="Gift cards vendidas"
+            cifra={formatearDolares(total(gmv))}
+            descripcion={`Hay ${formatearDolares(resumen.giftcardsBreakageCents)} sin usar en ${resumen.giftcardsSinCanjear} ${resumen.giftcardsSinCanjear === 1 ? "tarjeta" : "tarjetas"}.`}
           >
             <GraficaBarras serie={gmv} titulo="Ingresos por gift cards" formato={DINERO} />
           </Seccion>
 
           <Seccion
-            titulo="Lealtad"
-            descripcion={`Se dieron ${formatearPuntos(total(puntosDados))} puntos y se canjearon ${formatearPuntos(total(puntosGastados))}. Quedan ${formatearPuntos(resumen.puntosTotal)} acumulados.`}
+            titulo="Saldo que entró en las cuentas"
+            cifra={formatearDolares(total(emitido))}
+            descripcion={`Los clientes tienen ${formatearDolares(resumen.saldoTotalCents)} por gastar.`}
+          >
+            <GraficaLinea serie={emitido} titulo="Saldo que entra" formato={DINERO} />
+          </Seccion>
+
+          <Seccion
+            titulo="Saldo gastado"
+            cifra={formatearDolares(total(canjeado))}
+            descripcion="Pedidos pagados con el saldo de la cuenta."
+          >
+            <GraficaBarras serie={canjeado} titulo="Saldo que sale" formato={DINERO} />
+          </Seccion>
+
+          <Seccion
+            ancha
+            titulo="Puntos dados"
+            cifra={formatearPuntos(total(puntosDados))}
+            descripcion={`Se gastaron ${formatearPuntos(total(puntosGastados))}. Quedan ${formatearPuntos(resumen.puntosTotal)} en las cuentas.`}
           >
             <GraficaLinea serie={puntosDados} titulo="Puntos otorgados" formato={NUMERO} />
           </Seccion>
         </div>
       )}
 
-      <Card tono="avena" className="mt-5 p-5">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-espresso">
-          Lo que aquí no se ve
+      <Ayuda titulo="Lo que aquí no se ve">
+        <p>
+          Lo que se cobra en la caja del local no aparece, porque la web no está conectada a ella. Y
+          quien entra, mira la carta y se va está en{" "}
+          <Link href="/admin/visitas" className="font-semibold text-primary-hover underline underline-offset-4">
+            Visitas a la web
+          </Link>
+          .
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-espresso/80">
-          <strong>Las ventas del local no aparecen</strong> porque la web no está conectada al punto
-          de venta. Todo lo de arriba sale de lo que pasa en la web: cuentas, crédito, gift cards y
-          puntos, y son cosas que ocurren <em>después</em> de que alguien se registre. Quien entra,
-          mira la carta y se va está en <Link href="/admin/visitas">visitas</Link>.
-        </p>
-      </Card>
+      </Ayuda>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import {
   useId,
+  type InputHTMLAttributes,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   type ReactNode,
@@ -50,7 +51,7 @@ function Envoltura({
       <label
         htmlFor={fieldId}
         className={cn(
-          "mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-text-muted",
+          "mb-1.5 block text-sm font-semibold text-espresso",
           labelOculto && "sr-only"
         )}
       >
@@ -170,7 +171,7 @@ export function CampoDinero({
   name: string;
   /** En CENTAVOS. Se muestra en dólares. */
   defaultValue?: number;
-} & Omit<SelectHTMLAttributes<HTMLInputElement>, "defaultValue">) {
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "defaultValue" | "type">) {
   const autoId = useId();
   const fieldId = id ?? autoId;
 

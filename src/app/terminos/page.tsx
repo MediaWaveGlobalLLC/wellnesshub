@@ -24,7 +24,6 @@ export const metadata: Metadata = {
 export default function TerminosPage() {
   return (
     <DocumentoLegal
-      eyebrow="Legal"
       titulo="Términos y Condiciones"
       descripcion="Las reglas del Club SIEMBRA, escritas sin letra pequeña."
       actualizado="30 de julio de 2026"

@@ -45,18 +45,18 @@ export function Paginacion({
   };
 
   const enlace =
-    "text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-espresso underline decoration-terracota decoration-2 underline-offset-[6px] transition-colors hover:text-primary-hover";
+    "btn-pill border-[1.5px] border-espresso/40 px-4 py-2 text-sm font-semibold text-espresso transition-colors hover:border-espresso";
   // Sin `pointer-events-none`: un enlace deshabilitado simplemente no se
   // renderiza. Un enlace que se ve pero no responde confunde más que su
   // ausencia.
-  const inerte = "text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-text-muted/50";
+  const inerte = "px-4 py-2 text-sm font-semibold text-text-muted/50";
 
   return (
     <nav
       aria-label="Paginación"
       className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"
     >
-      <p className="text-xs text-text-muted">
+      <p className="text-sm text-text-muted">
         Mostrando {desde}–{hasta} de {total}
       </p>
 
@@ -69,7 +69,7 @@ export function Paginacion({
           <span className={inerte}>Anterior</span>
         )}
 
-        <span className="text-xs text-text-muted">
+        <span className="text-sm text-text-muted">
           Página {pagina} de {paginas}
         </span>
 

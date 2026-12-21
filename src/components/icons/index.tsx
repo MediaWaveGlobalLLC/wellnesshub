@@ -299,6 +299,45 @@ export const GraficaIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Casa — inicio del panel. */
+export const CasaIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 11.2 12 4.5l8 6.7" />
+    <path d="M6 9.8v9.2c0 .3.2.5.5.5h11c.3 0 .5-.2.5-.5V9.8" />
+    <path d="M10 19.5v-5h4v5" />
+  </Icon>
+);
+
+/** Ojo — visitas a la web. */
+export const OjoIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z" />
+    <circle cx="12" cy="12" r="2.9" />
+  </Icon>
+);
+
+/** Reloj — espera e historial. */
+export const RelojIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.2" />
+    <path d="M12 7.4V12l3.1 2" />
+  </Icon>
+);
+
+/** Tres rayas — más secciones. */
+export const MenuIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4.5 7h15M4.5 12h15M4.5 17h15" />
+  </Icon>
+);
+
+/** Flecha — ir a. */
+export const FlechaIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+
 /** Índice para la página interna /_design y para render dinámico. */
 export const ICONS = {
   leaf: LeafIcon,
@@ -330,6 +369,11 @@ export const ICONS = {
   ordenar: OrdenarIcon,
   descarga: DescargaIcon,
   grafica: GraficaIcon,
+  casa: CasaIcon,
+  ojo: OjoIcon,
+  reloj: RelojIcon,
+  menu: MenuIcon,
+  flecha: FlechaIcon,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -184,7 +184,7 @@ export default function DesignSystemPage() {
             <Button variant="secundario">Ver beneficios</Button>
             <Button variant="forest">Canjear código</Button>
             <Button variant="terciario">Conoce más</Button>
-            <ButtonLink href="/menu" shape="pill" size="md">
+            <ButtonLink href="/menu" size="md">
               Ordena online
             </ButtonLink>
             <Button variant="primario" disabled>

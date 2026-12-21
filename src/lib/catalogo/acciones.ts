@@ -85,6 +85,7 @@ function traducir(mensaje: string): string {
 
 /** Refresca la carta pública Y la pantalla de administración. */
 function revalidar() {
+  revalidatePath("/");
   revalidatePath("/menu");
   revalidatePath("/admin/catalogo");
 }

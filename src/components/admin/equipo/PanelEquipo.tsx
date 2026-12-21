@@ -1,35 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-import { Badge, Card } from "@/components/ui/Surface";
+import { useAccion } from "@/components/admin/marco/Avisos";
+import { Ayuda, Cabecera } from "@/components/admin/ui/Cabecera";
+import { Cajon, CuerpoCajon, PieCajon } from "@/components/admin/ui/Cajon";
+import { Formulario, Motivo, Opciones } from "@/components/admin/ui/Formulario";
+import { Badge } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { Select } from "@/components/admin/ui/Campos";
-import { Celda, Fila, Tabla } from "@/components/admin/ui/Tabla";
-import { CheckIcon, MasIcon } from "@/components/icons";
-import { concederAdmin, revocarAdmin, type Resultado } from "@/lib/admin/acciones";
-import { ETIQUETA_ROL } from "@/lib/services/permisos";
+import { MasIcon } from "@/components/icons";
+import { concederAdmin, revocarAdmin } from "@/lib/admin/acciones";
 import type { Administradora } from "@/lib/services/operaciones";
+import { ETIQUETA_ROL } from "@/lib/services/permisos";
 
-/**
- * Quién puede entrar al panel.
- *
- * Hasta ahora solo se nombraba editando `ADMIN_EMAIL_ALLOWLIST` y
- * redesplegando, aunque `admin_users` tiene `granted_by` y `note` desde `0008`
- * justamente para esto.
- */
-
-function fecha(iso: string): string {
-  return new Intl.DateTimeFormat("es-PR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "America/Puerto_Rico",
-  }).format(new Date(iso));
-}
-
+/** Quién puede entrar al panel. */
 export function PanelEquipo({
   admins,
   actorId,
@@ -38,180 +23,132 @@ export function PanelEquipo({
   /** Para no ofrecerse a una misma el botón de quitarse el acceso. */
   actorId: string;
 }) {
-  const router = useRouter();
   const [anadiendo, setAnadiendo] = useState(false);
-  const [pendiente, iniciar] = useTransition();
-  const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [revocando, setRevocando] = useState<string | null>(null);
-
-  const campos = resultado && !resultado.ok ? (resultado.campos ?? {}) : {};
-
-  function ejecutar(fn: () => Promise<Resultado>, alTerminar?: () => void) {
-    setResultado(null);
-    iniciar(async () => {
-      const r = await fn();
-      setResultado(r);
-      if (r.ok) {
-        alTerminar?.();
-        router.refresh();
-      }
-    });
-  }
+  const [quitando, setQuitando] = useState<Administradora | null>(null);
 
   return (
     <>
-      <div className="mt-5">
-        {anadiendo ? (
-          <Card className="p-5 sm:p-6">
-            <h2 className="font-display text-xl text-espresso">Dar acceso a alguien</h2>
-            <p className="mt-1 text-sm leading-relaxed text-text-muted">
-              La persona tiene que <strong>tener ya cuenta en la web</strong>: el acceso se cuelga de
-              su cuenta, no se crea una nueva desde aquí.
-            </p>
+      <Cabecera titulo="Equipo" descripcion="Las personas que pueden entrar a este panel.">
+        <Button type="button" onClick={() => setAnadiendo(true)}>
+          <MasIcon size={18} />
+          Dar acceso
+        </Button>
+      </Cabecera>
 
-            <form
-              className="mt-4 space-y-4"
-              action={(fd) =>
-                ejecutar(
-                  () =>
-                    concederAdmin({
-                      email: String(fd.get("email") ?? ""),
-                      rol: String(fd.get("rol") ?? "empleado"),
-                      nota: String(fd.get("nota") ?? ""),
-                    }),
-                  () => setAnadiendo(false)
-                )
-              }
-            >
-              <Field
-                label="Correo de su cuenta"
-                name="email"
-                type="email"
-                required
-                error={campos.email?.[0]}
-              />
-
-              <Select label="Rol" name="rol" defaultValue="empleado" error={campos.rol?.[0]}>
-                <option value="empleado">Empleado — consulta clientes y pasa lista</option>
-                <option value="duena">Dueña — puede hacerlo todo</option>
-              </Select>
-
-              <Field
-                label="Nota"
-                name="nota"
-                placeholder="Barista de tarde, socia, contable…"
-                error={campos.nota?.[0]}
-                ayuda="Para acordarte de por qué tiene acceso."
-              />
-
-              <div className="flex flex-wrap gap-3">
-                <Button type="submit" cargando={pendiente}>
-                  Dar acceso
-                </Button>
-                <Button type="button" variant="terciario" onClick={() => setAnadiendo(false)}>
-                  Cancelar
-                </Button>
-              </div>
-            </form>
-          </Card>
-        ) : (
-          <Button type="button" onClick={() => setAnadiendo(true)}>
-            <MasIcon size={15} />
-            Dar acceso a alguien
-          </Button>
-        )}
-      </div>
-
-      <Card className="mt-6 p-5 sm:p-6">
-        <Tabla
-          descripcion="Personas con acceso al panel de administración"
-          columnas={[
-            { clave: "persona", titulo: "Persona" },
-            { clave: "rol", titulo: "Rol" },
-            { clave: "nota", titulo: "Nota", secundaria: true },
-            { clave: "alta", titulo: "Desde", secundaria: true },
-            { clave: "acciones", titulo: "", numerica: true },
-          ]}
-        >
-          {admins.map((a) => (
-            <Fila key={a.userId}>
-              <Celda principal>
+      <ul className="border-t-2 border-espresso">
+        {admins.map((a) => (
+          <li key={a.userId} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border py-4">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="flex flex-wrap items-center gap-2.5 text-lg font-semibold leading-tight">
                 {a.nombre}
-                {a.email && (
-                  <span className="block text-xs font-normal text-text-muted">{a.email}</span>
-                )}
-              </Celda>
-              <Celda>
                 <Badge tono={a.rol === "duena" ? "exito" : "neutro"}>{ETIQUETA_ROL[a.rol]}</Badge>
-              </Celda>
-              <Celda secundaria>
-                {a.nota ?? "—"}
-                {a.concedidoPor && (
-                  <span className="block text-xs text-text-muted">Lo dio {a.concedidoPor}</span>
-                )}
-              </Celda>
-              <Celda secundaria>{fecha(a.altaAt)}</Celda>
-              <Celda numerica>
-                {a.userId === actorId ? (
-                  <span className="text-xs text-text-muted">Eres tú</span>
-                ) : (
-                  <Button
-                    type="button"
-                    size="md"
-                    variant="terciario"
-                    onClick={() => setRevocando(revocando === a.userId ? null : a.userId)}
-                    aria-expanded={revocando === a.userId}
-                  >
-                    Quitar acceso
-                  </Button>
-                )}
-              </Celda>
-            </Fila>
-          ))}
-        </Tabla>
-
-        {revocando && (
-          <form
-            className="mt-4 flex flex-wrap items-end gap-3 rounded-lg bg-surface-muted p-3"
-            action={(fd) =>
-              ejecutar(
-                () =>
-                  revocarAdmin({
-                    userId: revocando,
-                    reason: String(fd.get("motivo") ?? ""),
-                  }),
-                () => setRevocando(null)
-              )
-            }
-          >
-            <div className="min-w-[16rem] flex-1">
-              <Field
-                label="¿Por qué se le quita el acceso?"
-                name="motivo"
-                required
-                minLength={6}
-                placeholder="Queda en la auditoría"
-              />
+              </p>
+              <p className="mt-0.5 break-words text-text-muted">{[a.email, a.nota].filter(Boolean).join(" · ")}</p>
             </div>
-            <Button type="submit" size="md" cargando={pendiente}>
-              Quitar acceso
-            </Button>
-            <Button type="button" size="md" variant="terciario" onClick={() => setRevocando(null)}>
-              Cancelar
-            </Button>
-          </form>
-        )}
+            {a.userId === actorId ? (
+              <span className="text-text-muted">Eres tú</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setQuitando(a)}
+                className="min-h-11 font-semibold text-danger underline-offset-4 hover:underline"
+              >
+                Quitar acceso
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
 
-        {resultado && (
-          <p
-            role={resultado.ok ? "status" : "alert"}
-            className={`mt-3 flex items-start gap-1.5 text-sm ${resultado.ok ? "text-olive" : "text-danger"}`}
-          >
-            {resultado.ok && <CheckIcon size={15} />}
-            {resultado.ok ? resultado.mensaje : resultado.error}
-          </p>
-        )}
-      </Card>
+      <Ayuda titulo="Qué puede hacer cada rol">
+        <p>
+          <strong>Dueña:</strong> todo lo que ves en este panel.
+        </p>
+        <p>
+          <strong>Empleado:</strong> atender pedidos, entregar recompensas, marcar agotados, buscar a un
+          cliente para decirle su saldo, darle puntos de una regla y pasar lista. No ve el dinero del
+          negocio ni los movimientos de nadie.
+        </p>
+        <p>Siempre tiene que quedar al menos una dueña.</p>
+      </Ayuda>
+
+      {anadiendo && <CajonAcceso onCerrar={() => setAnadiendo(false)} />}
+      {quitando && <CajonQuitar key={quitando.userId} persona={quitando} onCerrar={() => setQuitando(null)} />}
     </>
+  );
+}
+
+function CajonAcceso({ onCerrar }: { onCerrar: () => void }) {
+  const { ejecutar, pendiente, error, campos } = useAccion();
+
+  return (
+    <Cajon titulo="Dar acceso" descripcion="La persona tiene que tener ya una cuenta en la web." onCerrar={onCerrar}>
+      <Formulario
+        className="flex flex-1 flex-col"
+        onEnviar={(fd) =>
+          ejecutar(
+            () =>
+              concederAdmin({
+                email: String(fd.get("email") ?? ""),
+                rol: String(fd.get("rol") ?? "empleado"),
+                nota: String(fd.get("nota") ?? ""),
+              }),
+            onCerrar
+          )
+        }
+      >
+        <CuerpoCajon>
+          <Field label="Correo de su cuenta" name="email" type="email" required error={campos.email?.[0]} />
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">¿Qué puede hacer?</legend>
+            <Opciones
+              nombre="rol"
+              inicial="empleado"
+              opciones={[
+                { valor: "empleado", texto: "Empleado: atender el local" },
+                { valor: "duena", texto: "Dueña: todo" },
+              ]}
+            />
+          </fieldset>
+          <Field label="Nota (opcional)" name="nota" placeholder="Barista de tarde" error={campos.nota?.[0]} />
+        </CuerpoCajon>
+        <PieCajon error={error}>
+          <Button type="submit" cargando={pendiente}>
+            Dar acceso
+          </Button>
+          <Button type="button" variant="terciario" onClick={onCerrar}>
+            Cancelar
+          </Button>
+        </PieCajon>
+      </Formulario>
+    </Cajon>
+  );
+}
+
+function CajonQuitar({ persona, onCerrar }: { persona: Administradora; onCerrar: () => void }) {
+  const { ejecutar, pendiente, error } = useAccion();
+
+  return (
+    <Cajon titulo={`Quitar acceso a ${persona.nombre}`} onCerrar={onCerrar}>
+      <Formulario
+        className="flex flex-1 flex-col"
+        onEnviar={(fd) =>
+          ejecutar(() => revocarAdmin({ userId: persona.userId, reason: String(fd.get("motivo") ?? "") }), onCerrar)
+        }
+      >
+        <CuerpoCajon>
+          <p className="text-lg">Dejará de entrar al panel. Su cuenta de cliente sigue igual.</p>
+          <Motivo opciones={["Ya no trabaja aquí", "Cambió de puesto", "Se le dio por error"]} />
+        </CuerpoCajon>
+        <PieCajon error={error}>
+          <Button type="submit" cargando={pendiente}>
+            Quitar acceso
+          </Button>
+          <Button type="button" variant="terciario" onClick={onCerrar}>
+            Cancelar
+          </Button>
+        </PieCajon>
+      </Formulario>
+    </Cajon>
   );
 }

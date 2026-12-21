@@ -6,6 +6,8 @@ import { Providers } from "@/components/Providers";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BottomNav } from "@/components/BottomNav";
+import { SoloSitio } from "@/components/marca/SoloSitio";
+import { SmoothScroll } from "@/components/SmoothScroll";
 
 export const metadata: Metadata = {
   title: {
@@ -42,11 +44,16 @@ export default function RootLayout({
     <html lang="es" className={fontClassNames} suppressHydrationWarning>
       <body className="antialiased">
         <Providers>
-          <Header />
+          <SmoothScroll />
+          <SoloSitio>
+            <Header />
+          </SoloSitio>
           <main>{children}</main>
-          <Footer />
-          {/* Después del footer: la barra es `fixed` y deja su propio hueco. */}
-          <BottomNav />
+          <SoloSitio>
+            <Footer />
+            {/* Después del footer: la barra es `fixed` y deja su propio hueco. */}
+            <BottomNav />
+          </SoloSitio>
         </Providers>
 
         {/*

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Celda, Fila, Tabla } from "@/components/admin/ui/Tabla";
 import {
   area,
@@ -6,6 +8,7 @@ import {
   maximoDe,
   puntosPolilinea,
   ticks,
+  type Lienzo,
   type Punto,
 } from "./escala";
 
@@ -58,7 +61,7 @@ function DatosAccesibles({
   formato: (v: number) => string;
 }) {
   return (
-    <div className="sr-only">
+    <div className="sr-only [&_div]:overflow-visible">
       <Tabla
         descripcion={`Datos de: ${titulo}`}
         columnas={[
@@ -77,105 +80,95 @@ function DatosAccesibles({
   );
 }
 
-/** Rejilla horizontal y marcas del eje. Compartida por barras y línea. */
-function Ejes({ maximo, formato }: { maximo: number; formato: (v: number) => string }) {
-  const { x0, x1, y0, y1 } = area(LIENZO);
+/*
+  El dibujo se estira para llenar el hueco que tenga y los números van fuera, en
+  HTML. Con el texto dentro del SVG, en un teléfono el eje quedaba en cinco
+  píxeles y la gráfica, en una franja.
+*/
+const PLANO: Lienzo = { ancho: LIENZO.ancho, alto: LIENZO.alto, margenIzq: 0, margenSup: 2, margenInf: 2 };
+
+/** Ejes, rejilla y etiquetas. Lo comparten barras y línea; dentro va el dibujo. */
+function Marco({
+  serie,
+  titulo,
+  formato,
+  maximo,
+  children,
+}: Required<Props> & { maximo: number; children: ReactNode }) {
+  const { x0, x1, y0, y1 } = area(PLANO);
   const marcas = ticks(maximo);
   const techo = marcas.at(-1)!;
-
-  return (
-    <g aria-hidden="true">
-      {marcas.map((m) => {
-        const y = y1 - (m / techo) * (y1 - y0);
-        return (
-          <g key={m}>
-            <line
-              x1={x0}
-              x2={x1}
-              y1={y}
-              y2={y}
-              className="stroke-border"
-              strokeWidth={1}
-              vectorEffect="non-scaling-stroke"
-            />
-            <text x={x0 - 8} y={y + 4} textAnchor="end" className="fill-text-muted text-[11px]">
-              {formato(m)}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-/** Etiquetas del eje horizontal, en HTML para que escalen como el resto del texto. */
-function EtiquetasX({ serie }: { serie: Punto[] }) {
-  // Con más de ocho periodos las etiquetas se pisan: se enseña una de cada N.
-  const salto = Math.ceil(serie.length / 8);
-  return (
-    <div className="mt-1.5 flex justify-between text-[0.65rem] text-text-muted">
-      {serie.map((p, i) =>
-        i % salto === 0 || i === serie.length - 1 ? (
-          <span key={p.etiqueta}>{p.etiqueta}</span>
-        ) : null
-      )}
-    </div>
-  );
-}
-
-export function GraficaBarras({ serie, titulo, formato = NUMERO }: Props) {
-  const maximo = maximoDe(serie);
-  const cajas = calcularBarras(serie, maximo);
-  const { x0, x1, y1 } = area(LIENZO);
+  // Con más periodos las etiquetas se pisan: se enseña una de cada N.
+  const salto = Math.ceil(serie.length / 5);
 
   return (
     <figure className="m-0">
-      <svg
-        viewBox={`0 0 ${LIENZO.ancho} ${LIENZO.alto}`}
-        preserveAspectRatio="xMidYMid meet"
-        className="h-56 w-full"
-        role="img"
-        aria-label={titulo}
-      >
-        <title>{titulo}</title>
-        <Ejes maximo={maximo} formato={formato} />
-
-        {cajas.map((c) => (
-          <rect
-            key={c.punto.etiqueta}
-            x={c.x}
-            y={c.y}
-            width={c.ancho}
-            height={c.alto}
-            rx={2}
-            className="fill-forest"
-          >
-            {/* Aviso nativo del navegador: cero JavaScript. */}
-            <title>{`${c.punto.etiqueta}: ${formato(c.punto.valor)}`}</title>
-          </rect>
-        ))}
-
-        <line
-          x1={x0}
-          x2={x1}
-          y1={y1}
-          y2={y1}
-          className="stroke-espresso"
-          strokeWidth={1}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <EtiquetasX serie={serie} />
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <div
+          aria-hidden
+          className="-my-[0.4rem] flex flex-col-reverse justify-between text-right text-[0.8rem] leading-none tabular-nums text-text-muted"
+        >
+          {marcas.map((m) => (
+            // Medio cliente no existe: la marca sigue, el número no.
+            <span key={m} className="h-[0.8rem]">
+              {Number.isInteger(m) ? formato(m) : ""}
+            </span>
+          ))}
+        </div>
+        <svg
+          viewBox={`0 0 ${PLANO.ancho} ${PLANO.alto}`}
+          preserveAspectRatio="none"
+          className="h-56 w-full"
+          role="img"
+          aria-label={titulo}
+        >
+          <title>{titulo}</title>
+          {marcas.map((m) => {
+            const y = y1 - (m / techo) * (y1 - y0);
+            return (
+              <line
+                key={m}
+                x1={x0}
+                x2={x1}
+                y1={y}
+                y2={y}
+                className={m === 0 ? "stroke-espresso" : "stroke-border"}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            );
+          })}
+          {children}
+        </svg>
+        <div className="col-start-2 mt-2.5 flex justify-between whitespace-nowrap text-[0.8rem] text-text-muted">
+          {serie.map((p, i) => (i % salto === 0 ? <span key={p.etiqueta}>{p.etiqueta}</span> : null))}
+        </div>
+      </div>
       <DatosAccesibles serie={serie} titulo={titulo} formato={formato} />
     </figure>
   );
 }
 
+export function GraficaBarras({ serie, titulo, formato = NUMERO }: Props) {
+  const maximo = maximoDe(serie);
+
+  return (
+    <Marco serie={serie} titulo={titulo} formato={formato} maximo={maximo}>
+      {calcularBarras(serie, maximo, PLANO).map((c) => (
+        <rect key={c.punto.etiqueta} x={c.x} y={c.y} width={c.ancho} height={c.alto} className="fill-forest">
+          {/* Aviso nativo del navegador: cero JavaScript. */}
+          <title>{`${c.punto.etiqueta}: ${formato(c.punto.valor)}`}</title>
+        </rect>
+      ))}
+    </Marco>
+  );
+}
+
 export function GraficaLinea({ serie, titulo, formato = NUMERO }: Props) {
   const maximo = maximoDe(serie);
-  const puntos = puntosPolilinea(serie, maximo);
-  const { x0, x1, y1 } = area(LIENZO);
+  const puntos = puntosPolilinea(serie, maximo, PLANO);
+  const { y1 } = area(PLANO);
+  const trazo = puntos.map(([x, y]) => `${x},${y}`).join(" ");
 
   /*
     Relleno bajo la curva, cerrado contra la línea base. Color plano con
@@ -184,69 +177,36 @@ export function GraficaLinea({ serie, titulo, formato = NUMERO }: Props) {
 
     Con UN SOLO dato no se rellena. La raya horizontal ocupa todo el ancho —para
     que se vea que hay algo— y rellenarla pinta el lienzo entero de verde, que
-    se lee como «está lleno» en vez de como «hay un dato». Un bloque sólido es
-    peor que nada: comunica una magnitud que no existe.
+    se lee como «está lleno» en vez de como «hay un dato».
   */
-  const relleno =
-    serie.length > 1
-      ? `${puntos.map(([x, y]) => `${x},${y}`).join(" ")} ${puntos.at(-1)![0]},${y1} ${puntos[0]![0]},${y1}`
-      : "";
+  const relleno = serie.length > 1 ? `${trazo} ${puntos.at(-1)![0]},${y1} ${puntos[0]![0]},${y1}` : "";
 
   return (
-    <figure className="m-0">
-      <svg
-        viewBox={`0 0 ${LIENZO.ancho} ${LIENZO.alto}`}
-        preserveAspectRatio="xMidYMid meet"
-        className="h-56 w-full"
-        role="img"
-        aria-label={titulo}
-      >
-        <title>{titulo}</title>
-        <Ejes maximo={maximo} formato={formato} />
-
-        {relleno && <polygon points={relleno} className="fill-teatree/40" />}
-
-        <polyline
-          points={puntos.map(([x, y]) => `${x},${y}`).join(" ")}
-          fill="none"
-          className="stroke-olive"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-
-        {/*
-          Un círculo por DATO, no por coordenada. No son lo mismo: con un solo
-          dato, `puntosPolilinea` devuelve dos coordenadas a propósito —una raya
-          de un punto no se dibuja— y recorrer las coordenadas buscaba un
-          segundo dato que no existe.
-        */}
-        {serie.length <= 40 &&
-          serie.map((p, i) => {
-            const coord = puntos[i];
-            if (!coord) return null;
-            return (
-              <circle key={p.etiqueta} cx={coord[0]} cy={coord[1]} r={3} className="fill-olive">
-                <title>{`${p.etiqueta}: ${formato(p.valor)}`}</title>
-              </circle>
-            );
-          })}
-
-        <line
-          x1={x0}
-          x2={x1}
-          y1={y1}
-          y2={y1}
-          className="stroke-espresso"
-          strokeWidth={1}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <EtiquetasX serie={serie} />
-      <DatosAccesibles serie={serie} titulo={titulo} formato={formato} />
-    </figure>
+    <Marco serie={serie} titulo={titulo} formato={formato} maximo={maximo}>
+      {relleno && <polygon points={relleno} className="fill-teatree/40" />}
+      <polyline
+        points={trazo}
+        fill="none"
+        className="stroke-olive"
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      {/* Franjas invisibles, una por dato: al pasar el ratón dicen el valor. */}
+      {serie.map((p, i) => (
+        <rect
+          key={p.etiqueta}
+          x={(i / serie.length) * PLANO.ancho}
+          y={0}
+          width={PLANO.ancho / serie.length}
+          height={PLANO.alto}
+          className="fill-transparent"
+        >
+          <title>{`${p.etiqueta}: ${formato(p.valor)}`}</title>
+        </rect>
+      ))}
+    </Marco>
   );
 }
 

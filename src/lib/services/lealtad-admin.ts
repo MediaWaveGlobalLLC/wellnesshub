@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { crearClienteServicio } from "@/lib/supabase/admin";
 import type { Aplicacion, NivelLealtad, ReglaLealtad } from "@/lib/lealtad/tipos";
 
@@ -207,7 +209,7 @@ export async function listarRecompensasAdmin(): Promise<RecompensaAdmin[]> {
 }
 
 /** La cola del mostrador: lo canjeado y aún sin recoger, lo más viejo primero. */
-export async function listarCanjesPendientes(): Promise<CanjePendiente[]> {
+export const listarCanjesPendientes = cache(async (): Promise<CanjePendiente[]> => {
   const { data, error } = await servicio().rpc("admin_canjes_pendientes");
   if (error) throw new Error(`No se pudieron leer los canjes: ${error.message}`);
 
@@ -231,4 +233,4 @@ export async function listarCanjesPendientes(): Promise<CanjePendiente[]> {
     persona: r.persona && r.persona.length > 0 ? r.persona : null,
     email: r.email,
   }));
-}
+});

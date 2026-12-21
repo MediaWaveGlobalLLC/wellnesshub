@@ -6,267 +6,240 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 import { useLang } from "@/lib/i18n";
-import { SITE, CLUB_OFERTA } from "@/lib/site";
+import { SITE } from "@/lib/site";
 import { NAV_PRINCIPAL } from "@/lib/nav";
 import { BRAND_ASSETS } from "@/lib/brand-assets.generated";
-import { BagIcon, UserIcon } from "@/components/icons";
+import { PinIcon } from "@/components/icons";
+import { ButtonLink } from "@/components/ui/Button";
+import { EstadoLocal } from "@/components/marca/EstadoLocal";
 import { useSesion } from "@/lib/sesion";
 import { BotonSalir } from "@/components/perfil/BotonSalir";
 import { cn } from "@/lib/cn";
 
 /**
- * Header canónico — DEC-005 / plan D6.
+ * Header — DEC-016.
  *
- * Composición del mockup 03 (el más completo de los cuatro): logo a la izquierda,
- * navegación al centro y CTA terracota con forma de píldora + bolsa a la derecha.
- *
- * Sin desenfoque de fondo: docs/01 lo prohíbe. Al hacer scroll el header pasa a un
- * fondo Leche sólido con borde fino.
+ * Navegación pegada al logotipo a la izquierda; a la derecha, lo que se hace:
+ * llegar, entrar y pedir. Siempre sólido (docs/01 prohíbe el desenfoque), y la
+ * sección actual se marca con una barra en el borde inferior.
  */
 export function Header() {
   const { lang, setLang, t } = useLang();
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
+  const [bajado, setBajado] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setBajado(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const sesion = useSesion();
-  const conSesion = sesion === true;
+  // Con el menú móvil abierto la página de detrás no se desplaza, y Escape cierra.
+  useEffect(() => {
+    if (!open) return;
+    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", cerrar);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", cerrar);
+    };
+  }, [open]);
 
+  const es = lang === "es";
   /*
-    Adónde lleva la cuenta. Con sesión, al perfil; sin ella, al login. Hasta
-    ahora apuntaba siempre al login, incluso con la sesión abierta: quien ya
-    había entrado acababa en una pantalla de acceso.
+    Mientras no se sabe si hay sesión se pintan las entradas de «sin sesión»:
+    quedarse sin ninguna puerta a la cuenta es peor que enseñar «Entrar» un
+    instante de más.
   */
-  const cuentaHref = conSesion ? "/perfil" : "/iniciar-sesion";
-  const cuentaEtiqueta = conSesion
-    ? lang === "es"
-      ? "Cuenta"
-      : "Account"
-    : lang === "es"
-      ? "Iniciar sesión"
-      : "Sign in";
+  const conSesion = useSesion() === true;
 
-  const solid = scrolled || open;
-  // Todas las páginas abren ahora sobre fondo Leche —la home incluida, desde que
-  // sigue el mockup 04—, así que el header usa Espresso incluso mientras es
-  // transparente. Antes alternaba a texto claro sobre el hero Forest.
-  const enHome = pathname === "/";
-  const items = NAV_PRINCIPAL;
+  const enlacesMovil = conSesion
+    ? [{ href: "/perfil", texto: es ? "Mi cuenta" : "My account" }]
+    : [
+        { href: "/iniciar-sesion", texto: es ? "Iniciar sesión" : "Sign in" },
+        { href: "/registro", texto: es ? "Crear cuenta" : "Create account" },
+      ];
 
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-colors duration-500",
-        solid ? "border-b border-espresso/10 bg-leche shadow-soft" : "bg-transparent"
+        "fixed inset-x-0 top-0 z-50 bg-surface transition-shadow duration-300",
+        bajado && !open && "shadow-soft"
       )}
     >
-      {/*
-        Barra de anuncio del mockup 04. Vive dentro del header porque este es
-        `fixed`: si se renderizara aparte, el header se montaría encima y taparía
-        tanto el anuncio como el propio logo.
-
-        Solo en la home: los mockups 01, 02 y 03 no la llevan.
-      */}
-      {enHome && (
-        <div className="bg-terracota text-center text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-surface">
-          <p className="mx-auto max-w-[var(--container-content)] px-5 py-2.5 sm:px-8">
-            {/*
-              Sigue al selector de idioma. Estaba fijado a `.es`, así que la
-              traducción existía en `site.ts` y no se llegaba a ver nunca:
-              quien pusiera EN leía toda la web traducida menos esta línea.
-            */}
-            Club SIEMBRA · {CLUB_OFERTA[lang]}
-          </p>
-        </div>
-      )}
-
-      <div className="mx-auto flex max-w-[var(--container-content)] items-center justify-between px-5 py-3.5 sm:px-8">
-        <Link href="/" className="flex items-center" aria-label="SIEMBRA — Inicio">
+      <div className="mx-auto flex h-[var(--alto-cabecera)] max-w-[90rem] items-center gap-8 px-5 sm:px-8">
+        <Link
+          href="/"
+          onClick={() => setOpen(false)}
+          className="shrink-0"
+          aria-label="SIEMBRA — Inicio"
+        >
           <Image
             src={BRAND_ASSETS.siembraLogoNegro.src}
             alt="SIEMBRA — Wellness Hub | Coffee &amp; Matcha Bar"
-            width={140}
-            height={44}
+            width={160}
+            height={90}
             priority
-            className="h-9 w-auto sm:h-10"
+            className="h-14 w-auto"
           />
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="Principal">
-          {items.map((item) => {
+        <nav className="hidden h-full items-stretch gap-1 lg:flex" aria-label="Principal">
+          {NAV_PRINCIPAL.map((item) => {
             const activo = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={activo ? "page" : undefined}
-                className={cn(
-                  "text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors",
-                  "text-espresso",
-                  activo
-                    ? "underline decoration-terracota decoration-2 underline-offset-[6px]"
-                    : "hover:text-terracota"
-                )}
+                className="group relative flex items-center whitespace-nowrap px-3 text-[0.95rem] font-semibold text-espresso"
               >
                 {t(item)}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-x-3 bottom-0 h-1 origin-left bg-terracota transition-transform duration-300",
+                    activo ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                  )}
+                />
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setLang(lang === "es" ? "en" : "es")}
-            className={cn(
-              "btn-pill min-h-0 border-[1.5px] px-3 py-1 text-[11px] font-bold tracking-widest transition-colors",
-              "border-espresso/40 text-espresso hover:border-espresso"
-            )}
-            aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <Link
+            href="/visitanos"
+            className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-medium text-espresso transition-colors hover:text-terracota xl:flex"
           >
-            {lang === "es" ? "EN" : "ES"}
+            <PinIcon size={18} />
+            {es ? "Cómo llegar" : "Find us"}
+          </Link>
+
+          <button
+            onClick={() => setLang(es ? "en" : "es")}
+            className="hidden h-11 min-w-11 text-sm font-semibold text-espresso transition-colors hover:text-terracota sm:block"
+            aria-label={es ? "Switch to English" : "Cambiar a español"}
+          >
+            {es ? "EN" : "ES"}
           </button>
 
-          {/* Desde `0021` ya existe la URL de pedidos real que D7 daba por
-              pendiente, así que el CTA deja de apuntar al menú. */}
           <Link
+            href={conSesion ? "/perfil" : "/iniciar-sesion"}
+            className="hidden whitespace-nowrap text-sm font-semibold text-espresso transition-colors hover:text-terracota md:block"
+          >
+            {conSesion ? (es ? "Mi cuenta" : "Account") : es ? "Entrar" : "Sign in"}
+          </Link>
+
+          {/* En teléfono el botón es siempre pedir; en escritorio, quien no tiene
+              cuenta ve la puerta al Club. */}
+          <ButtonLink
             href="/pedir"
-            className="btn-pill hidden items-center bg-terracota px-5 text-[12px] font-bold uppercase tracking-[0.08em] text-surface transition-colors hover:bg-primary-hover sm:inline-flex"
+            size="md"
+            className={cn("min-h-11 whitespace-nowrap", !conSesion && "md:hidden")}
           >
-            {lang === "es" ? "Ordena online" : "Order online"}
-          </Link>
-
-          {/* "Cuenta" del mockup 01. Sigue oculto por debajo de `sm`: en móvil la
-              barra solo tiene sitio para logo, idioma y hamburguesa, así que la
-              cuenta vive dentro del menú. */}
-          <Link
-            href={cuentaHref}
-            aria-label={cuentaEtiqueta}
-            className={cn(
-              "hidden p-2 transition-colors sm:block",
-              "text-espresso hover:text-terracota"
-            )}
-          >
-            <UserIcon size={20} />
-          </Link>
-
-          <Link
-            href="/gift-cards"
-            aria-label="Gift cards"
-            className={cn(
-              "hidden p-2 transition-colors sm:block",
-              "text-espresso hover:text-terracota"
-            )}
-          >
-            <BagIcon size={20} />
-          </Link>
+            {es ? "Pedir" : "Order"}
+          </ButtonLink>
+          {!conSesion && (
+            <ButtonLink
+              href="/registro"
+              size="md"
+              className="min-h-11 whitespace-nowrap max-md:hidden"
+            >
+              {es ? "Únete al Club" : "Join the Club"}
+            </ButtonLink>
+          )}
 
           <button
             onClick={() => setOpen(!open)}
-            className={cn(
-              "flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden",
-              "text-espresso"
-            )}
+            className="flex h-11 w-11 flex-col items-center justify-center gap-[7px] text-espresso lg:hidden"
             aria-expanded={open}
             aria-controls="menu-movil"
             aria-label={open ? "Cerrar menú" : "Abrir menú"}
           >
-            <span className={cn("h-0.5 w-6 bg-current transition-transform", open && "translate-y-2 rotate-45")} />
-            <span className={cn("h-0.5 w-6 bg-current transition-opacity", open && "opacity-0")} />
-            <span className={cn("h-0.5 w-6 bg-current transition-transform", open && "-translate-y-2 -rotate-45")} />
+            <span
+              className={cn(
+                "h-0.5 w-6 bg-current transition-transform duration-300",
+                open && "translate-y-[4.5px] rotate-45"
+              )}
+            />
+            <span
+              className={cn(
+                "h-0.5 w-6 bg-current transition-transform duration-300",
+                open && "-translate-y-[4.5px] -rotate-45"
+              )}
+            />
           </button>
         </div>
       </div>
 
-      {/* Render condicional simple. La versión anterior animaba la apertura con
-          framer-motion desde altura y opacidad cero; con esa animación sin
-          ejecutarse, el menú móvil se abría invisible. */}
+      {/* Render condicional simple: abierto o no existe. Una versión anterior lo
+          animaba desde opacidad cero y, sin animación, se abría invisible. */}
       {open && (
         <nav
           id="menu-movil"
           aria-label="Principal móvil"
-          className="entrada overflow-hidden bg-leche lg:hidden"
+          data-lenis-prevent
+          className="flex h-[calc(100dvh-var(--alto-cabecera))] flex-col overflow-y-auto bg-forest px-5 pb-8 pt-6 text-avena sm:px-8 lg:hidden"
         >
-            <div className="flex flex-col gap-1 px-6 pb-6 pt-2">
-              {items.map((item) => (
-                <div key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="block border-b border-espresso/10 py-3.5 font-display text-2xl text-espresso transition-colors hover:text-terracota"
-                  >
-                    {t(item)}
-                  </Link>
-                </div>
-              ))}
-              {/*
-                La cuenta, que en móvil no existía en ninguna parte.
+          <ul>
+            {NAV_PRINCIPAL.map((item, i) => (
+              <li key={item.href} className="overflow-hidden">
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className="letra block py-2 font-display text-[2.6rem] leading-tight tracking-[-0.02em] aria-[current]:text-matcha"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  {t(item)}
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-                El icono de la barra se oculta por debajo de `sm` y este menú
-                nunca lo repuso, así que desde un teléfono no había forma de
-                llegar al login ni al registro: ni enlace, ni icono, ni nada.
+          {/*
+            La cuenta, dentro del menú: en móvil la barra solo tiene sitio para
+            logo, pedir y hamburguesa. Sin sesión van las dos puertas, porque
+            entrar y darse de alta son intenciones distintas.
+          */}
+          <ul className="mt-8 grid gap-1 border-t border-avena/25 pt-6 text-lg font-semibold">
+            {[...enlacesMovil, { href: "/visitanos", texto: es ? "Cómo llegar" : "Find us" }].map(
+              (e) => (
+                <li key={e.href}>
+                  <Link href={e.href} onClick={() => setOpen(false)} className="block py-2">
+                    {e.texto}
+                  </Link>
+                </li>
+              )
+            )}
+            {conSesion && (
+              <li>
+                {/* En móvil el perfil se abre a menudo desde un teléfono prestado
+                    o la tablet del mostrador: salir tiene que estar aquí. */}
+                <BotonSalir
+                  etiqueta={es ? "Cerrar sesión" : "Sign out"}
+                  className="block py-2 disabled:opacity-50"
+                />
+              </li>
+            )}
+          </ul>
 
-                Con sesión basta una entrada. Sin ella van las dos, porque
-                entrar y darse de alta son intenciones distintas y esconder el
-                registro detrás del login cuesta gente.
-              */}
-              {conSesion ? (
-                <>
-                  <Link
-                    href="/perfil"
-                    onClick={() => setOpen(false)}
-                    className="block border-b border-espresso/10 py-3.5 font-display text-2xl text-espresso transition-colors hover:text-terracota"
-                  >
-                    {lang === "es" ? "Cuenta" : "Account"}
-                  </Link>
-                  {/*
-                    Salir. En móvil el perfil se abre a menudo desde un teléfono
-                    prestado o desde la tablet del mostrador, así que cerrar
-                    sesión tiene que estar donde se busca —este menú— y no solo
-                    dentro del perfil.
-                  */}
-                  <div className="border-b border-espresso/10 py-3.5">
-                    <BotonSalir
-                      etiqueta={lang === "es" ? "Cerrar sesión" : "Sign out"}
-                      className="font-display text-2xl text-espresso transition-colors hover:text-terracota disabled:opacity-50"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/iniciar-sesion"
-                    onClick={() => setOpen(false)}
-                    className="block border-b border-espresso/10 py-3.5 font-display text-2xl text-espresso transition-colors hover:text-terracota"
-                  >
-                    {lang === "es" ? "Iniciar sesión" : "Sign in"}
-                  </Link>
-                  <Link
-                    href="/registro"
-                    onClick={() => setOpen(false)}
-                    className="block border-b border-espresso/10 py-3.5 font-display text-2xl text-espresso transition-colors hover:text-terracota"
-                  >
-                    {lang === "es" ? "Crear cuenta" : "Create account"}
-                  </Link>
-                </>
-              )}
-
-              <Link
-                href="/pedir"
-                onClick={() => setOpen(false)}
-                className="btn-pill mt-4 flex justify-center bg-terracota px-6 text-sm font-bold uppercase tracking-widest text-surface"
-              >
-                {lang === "es" ? "Ordena online" : "Order online"}
-              </Link>
-              <p className="mt-4 text-center text-xs text-text-muted">
-                {SITE.hours} · {SITE.instagram}
-              </p>
+          <div className="mt-auto flex items-end justify-between gap-4 pt-10 text-sm">
+            <p className="leading-relaxed">
+              <EstadoLocal className="font-semibold" />
+              <br />
+              {SITE.address.split(",").slice(0, 2).join(",")}
+            </p>
+            <button
+              onClick={() => setLang(es ? "en" : "es")}
+              className="min-h-11 shrink-0 font-semibold underline underline-offset-4"
+            >
+              {es ? "English" : "Español"}
+            </button>
           </div>
         </nav>
       )}

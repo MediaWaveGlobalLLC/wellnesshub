@@ -26,6 +26,9 @@ export const SITE = {
   wellnessHub: "The Wellness Hub",
 };
 
+/* El mismo horario de `SITE.hours`, en horas de reloj, para saber si está abierto. */
+export const HORARIO = { abre: 10, cierra: 19 };
+
 /* Manifiesto oficial — Brand Book pág. 1 */
 export const MANIFIESTO = {
   completo: {

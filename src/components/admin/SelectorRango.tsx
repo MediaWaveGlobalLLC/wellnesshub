@@ -14,7 +14,7 @@ import { RANGOS, type ClaveRango } from "@/lib/services/metricas";
  */
 export function SelectorRango({ base, actual }: { base: string; actual: ClaveRango }) {
   return (
-    <nav aria-label="Rango de fechas" className="flex flex-wrap gap-4">
+    <nav aria-label="Rango de fechas" className="flex flex-wrap gap-1 rounded-sm border border-border bg-surface p-1">
       {(Object.keys(RANGOS) as ClaveRango[]).map((r) => (
         <Link
           key={r}
@@ -22,8 +22,8 @@ export function SelectorRango({ base, actual }: { base: string; actual: ClaveRan
           aria-current={r === actual ? "page" : undefined}
           className={
             r === actual
-              ? "text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-espresso underline decoration-terracota decoration-2 underline-offset-[6px]"
-              : "text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-text-muted transition-colors hover:text-espresso"
+              ? "btn-pill flex min-h-11 items-center bg-espresso px-3 font-semibold text-surface sm:px-4"
+              : "btn-pill flex min-h-11 items-center px-3 font-semibold text-text-muted transition-colors hover:text-espresso sm:px-4"
           }
         >
           {RANGOS[r].etiqueta}
