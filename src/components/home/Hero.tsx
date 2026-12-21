@@ -173,7 +173,7 @@ export function Hero() {
         style={{ backgroundColor: escena.fondo }}
       />
 
-      <div className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-5 pb-7 sm:px-8 sm:pb-9">
+      <div className="mx-auto flex w-full max-w-[129rem] flex-1 flex-col px-5 pb-7 sm:px-8 sm:pb-9">
         <div className="hero-titular relative flex flex-1 flex-col justify-end font-display">
           <div aria-hidden className="hero-puntero">
             <div className="hero-sube absolute inset-0">

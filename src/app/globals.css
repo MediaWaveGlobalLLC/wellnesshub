@@ -363,7 +363,9 @@ h3 {
 }
 @media (min-width: 1024px) {
   .hero-titular {
-    font-size: min(18.6vw, 38svh);
+    /* El tope en rem va con el ancho del contenedor del hero (129rem): si uno
+       crece sin el otro, el lema se corta y «bienestar» se parte en dos. */
+    font-size: min(18.6vw, 38svh, 24rem);
   }
 }
 .hero-escena {
