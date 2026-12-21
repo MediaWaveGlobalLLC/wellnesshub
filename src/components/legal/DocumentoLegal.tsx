@@ -16,13 +16,11 @@ import { PageHero } from "@/components/PageHero";
 */
 
 export function DocumentoLegal({
-  eyebrow,
   titulo,
   descripcion,
   actualizado,
   children,
 }: {
-  eyebrow: string;
   titulo: string;
   descripcion: string;
   actualizado: string;
@@ -30,9 +28,9 @@ export function DocumentoLegal({
 }) {
   return (
     <>
-      <PageHero eyebrow={eyebrow} title={titulo} subtitle={descripcion} />
+      <PageHero title={titulo} subtitle={descripcion} />
 
-      <section className="bg-leche pb-24">
+      <section className="bg-leche pb-24 pt-14">
         <div className="mx-auto max-w-3xl px-6">
           <p className="mb-10 border-b border-espresso/15 pb-6 text-xs font-semibold uppercase tracking-[0.16em] text-text-muted">
             Última actualización: {actualizado}

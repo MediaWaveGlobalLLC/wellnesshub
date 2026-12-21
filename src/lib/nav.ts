@@ -22,14 +22,16 @@ export type NavItem = {
  * rutas y la segunda anunciaba una tienda que no existe. El contenido de
  * `/experiencia` —el día en SIEMBRA— vive ahora dentro de `/comunidad`, que es
  * su sitio natural.
+ *
+ * DEC-016: «Inicio» sale porque ya lo es el logotipo, entra `/club` y el contacto
+ * pasa a la derecha del header, junto a la cuenta.
  */
 export const NAV_PRINCIPAL: NavItem[] = [
-  { href: "/", es: "Inicio", en: "Home" },
   { href: "/menu", es: "Menú", en: "Menu" },
-  { href: "/nosotros", es: "Nuestra historia", en: "Our story" },
+  { href: "/club", es: "Club SIEMBRA", en: "SIEMBRA Club" },
+  { href: "/gift-cards", es: "Gift cards", en: "Gift cards" },
   { href: "/comunidad", es: "Comunidad", en: "Community" },
-  { href: "/gift-cards", es: "Gift Cards", en: "Gift Cards" },
-  { href: "/visitanos", es: "Contacto", en: "Contact" },
+  { href: "/nosotros", es: "Nosotros", en: "About" },
 ];
 
 /**

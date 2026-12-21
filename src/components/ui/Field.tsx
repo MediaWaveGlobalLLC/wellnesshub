@@ -49,7 +49,7 @@ export function Field({
       <label
         htmlFor={fieldId}
         className={cn(
-          "mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-text-muted",
+          "mb-1.5 block text-sm font-semibold text-espresso",
           labelOculto && "sr-only"
         )}
       >
@@ -113,7 +113,7 @@ export function PasswordField({
         onClick={() => setVisible((v) => !v)}
         aria-pressed={visible}
         aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-        className="absolute right-3 top-[2.35rem] rounded-sm p-2 text-text-muted transition-colors hover:text-espresso"
+        className="absolute right-3 top-[2.1rem] rounded-sm p-2 text-text-muted transition-colors hover:text-espresso"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M2.2 12S6 5.4 12 5.4 21.8 12 21.8 12 18 18.6 12 18.6 2.2 12 2.2 12Z" />

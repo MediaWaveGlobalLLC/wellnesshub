@@ -1,30 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Badge, Card } from "@/components/ui/Surface";
 import { ListaAsistencia } from "@/components/admin/eventos/ListaAsistencia";
+import { Cabecera } from "@/components/admin/ui/Cabecera";
+import { diaYHora } from "@/lib/admin/formato";
 import { actorPuede, exigirAdmin } from "@/lib/services/admin-service";
 import { listarEventos, listarReservas } from "@/lib/services/operaciones";
 import { usuarioIdSchema } from "@/lib/validation/admin";
 
 export const metadata: Metadata = {
-  title: "Lista de asistencia · Administración",
+  title: "Pasar lista · Panel",
   robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
-
-function cuando(iso: string): string {
-  return new Intl.DateTimeFormat("es-PR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/Puerto_Rico",
-  }).format(new Date(iso));
-}
 
 /** /admin/eventos/[id] — quién viene y quién vino. */
 export default async function ListaAsistenciaPage({
@@ -48,62 +37,14 @@ export default async function ListaAsistenciaPage({
   const evento = todos.find((e) => e.id === parsed.data);
   if (!evento) notFound();
 
-  const ocupadas = evento.confirmadas + evento.asistieron;
-
   return (
     <>
-      <Link
-        href="/admin/eventos"
-        className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-primary-hover underline underline-offset-4"
-      >
-        ← Todos los eventos
-      </Link>
-
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl text-espresso">
-            {evento.titulo}
-            <Badge tono={evento.publicado ? "exito" : "neutro"}>
-              {evento.publicado ? "En la web" : "Borrador"}
-            </Badge>
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            {cuando(evento.iniciaAt)} · {evento.lugar}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-4">
-        <Dato etiqueta="Plazas ocupadas" valor={`${ocupadas}${evento.aforo !== null ? ` / ${evento.aforo}` : ""}`} />
-        <Dato etiqueta="Asistieron" valor={String(evento.asistieron)} />
-        <Dato etiqueta="No vinieron" valor={String(evento.ausentes)} />
-        <Dato etiqueta="Cancelaron" valor={String(evento.canceladas)} />
-      </div>
-
-      <Card className="mt-5 p-5 sm:p-6">
-        <h2 className="font-display text-xl text-espresso">Lista</h2>
-        <p className="mt-1 text-sm text-text-muted">
-          Ordenada por nombre, que es como se busca a alguien en la puerta. Cada marca queda
-          auditada; volver a pulsar la deshace.
-        </p>
-        <div className="mt-4">
-          <ListaAsistencia
-            reservas={reservas}
-            puedeMarcar={actorPuede(actor, "marcar_asistencia")}
-          />
-        </div>
-      </Card>
+      <Cabecera
+        titulo={evento.titulo}
+        descripcion={`${diaYHora(evento.iniciaAt)} · ${evento.lugar}`}
+        volver={{ href: "/admin/eventos", texto: "Eventos" }}
+      />
+      <ListaAsistencia reservas={reservas} puedeMarcar={actorPuede(actor, "marcar_asistencia")} />
     </>
-  );
-}
-
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <Card className="p-4">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-text-muted">
-        {etiqueta}
-      </p>
-      <p className="mt-1 font-display text-2xl leading-none text-espresso">{valor}</p>
-    </Card>
   );
 }

@@ -2,42 +2,20 @@
 
 import { useState, useTransition } from "react";
 
-import { Celda, Fila, Tabla } from "@/components/admin/ui/Tabla";
-import { Badge } from "@/components/ui/Surface";
-import { Button } from "@/components/ui/Button";
-import { CheckIcon, CerrarIcon } from "@/components/icons";
+import { CerrarIcon, CheckIcon, LupaIcon } from "@/components/icons";
 import { marcarAsistencia } from "@/lib/admin/acciones";
+import { normalizar } from "@/lib/admin/formato";
 import type { ReservaAdmin } from "@/lib/services/operaciones";
+import { cn } from "@/lib/cn";
+
+type Estado = ReservaAdmin["estado"];
 
 /**
- * La lista de la puerta.
+ * La lista de la puerta: dos botones grandes por persona.
  *
- * Los estados 'asistio' y 'ausente' están en el CHECK de `event_bookings` desde
- * `0005` y no los escribía nadie: no existía ninguna pantalla que los pusiera.
- *
- * Un clic por persona, sin motivo escrito. Pedir seis caracteres por cada
- * alguien que entra, veinte veces en una tarde, garantiza un «xxxxxx»: la
- * auditoría existiría y no diría nada. La acción y el estado ya cuentan la
- * historia entera, y quedan igualmente en `audit_logs`.
- *
- * El estado se pinta al momento sin esperar al servidor —y se revierte si la
- * llamada falla— porque esto se usa con gente esperando en la puerta.
+ * Un toque, sin motivo escrito, y se pinta al momento sin esperar al servidor
+ * —se revierte si la llamada falla— porque esto se usa con gente esperando.
  */
-
-const TONO: Record<ReservaAdmin["estado"], "exito" | "aviso" | "peligro" | "neutro"> = {
-  confirmada: "neutro",
-  asistio: "exito",
-  ausente: "peligro",
-  cancelada: "aviso",
-};
-
-const NOMBRE: Record<ReservaAdmin["estado"], string> = {
-  confirmada: "Confirmada",
-  asistio: "Asistió",
-  ausente: "No vino",
-  cancelada: "Canceló",
-};
-
 export function ListaAsistencia({
   reservas,
   puedeMarcar,
@@ -45,118 +23,132 @@ export function ListaAsistencia({
   reservas: ReservaAdmin[];
   puedeMarcar: boolean;
 }) {
-  const [estados, setEstados] = useState<Record<string, ReservaAdmin["estado"]>>(
+  const [estados, setEstados] = useState<Record<string, Estado>>(
     Object.fromEntries(reservas.map((r) => [r.id, r.estado]))
   );
+  const [texto, setTexto] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  if (reservas.length === 0) {
-    return <p className="mt-4 text-sm text-text-muted">Todavía no se ha apuntado nadie.</p>;
-  }
+  if (reservas.length === 0) return <p className="py-5 text-text-muted">Todavía no se ha apuntado nadie.</p>;
+
+  const estadoDe = (r: ReservaAdmin) => estados[r.id] ?? r.estado;
+  const vienen = reservas.filter((r) => estadoDe(r) !== "cancelada");
+  const llegaron = vienen.filter((r) => estadoDe(r) === "asistio").length;
+  const busqueda = normalizar(texto);
+  const visibles = reservas.filter((r) => !busqueda || normalizar(`${r.nombre} ${r.email ?? ""}`).includes(busqueda));
 
   return (
     <>
-      <Tabla
-        descripcion="Personas apuntadas al evento y su asistencia"
-        columnas={[
-          { clave: "persona", titulo: "Persona" },
-          { clave: "socia", titulo: "Nº de socia", secundaria: true },
-          { clave: "estado", titulo: "Estado" },
-          { clave: "acciones", titulo: "Pasar lista", numerica: true },
-        ]}
-      >
-        {reservas.map((r) => (
-          <Fila key={r.id}>
-            <Celda principal>
-              {r.nombre}
-              {r.email && <span className="block text-xs font-normal text-text-muted">{r.email}</span>}
-            </Celda>
-            <Celda secundaria>{r.memberId ?? "—"}</Celda>
-            <Celda>
-              <Badge tono={TONO[estados[r.id] ?? r.estado]}>
-                {NOMBRE[estados[r.id] ?? r.estado]}
-              </Badge>
-            </Celda>
-            <Celda numerica>
-              {puedeMarcar && (estados[r.id] ?? r.estado) !== "cancelada" ? (
-                <Marcadores
-                  reservaId={r.id}
-                  actual={estados[r.id] ?? r.estado}
-                  onCambio={(estado) => setEstados((e) => ({ ...e, [r.id]: estado }))}
-                  onError={setError}
-                />
-              ) : (
-                <span className="text-xs text-text-muted">—</span>
-              )}
-            </Celda>
-          </Fila>
-        ))}
-      </Tabla>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <p className="text-lg" aria-live="polite">
+          Llegaron <strong className="font-display text-3xl tabular-nums">{llegaron}</strong> de {vienen.length}
+        </p>
+        {reservas.length > 8 && (
+          <label className="relative min-w-60 flex-1">
+            <span className="sr-only">Buscar a una persona</span>
+            <LupaIcon size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
+            <input
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Buscar a una persona"
+              className="h-[3.25rem] w-full rounded-sm border border-espresso/30 bg-surface pl-12 pr-4 text-lg placeholder:text-text-muted focus:border-terracota focus:outline-none"
+            />
+          </label>
+        )}
+      </div>
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-4 font-semibold text-danger">
           {error}
         </p>
       )}
+
+      <ul className="mt-5 border-t-2 border-espresso">
+        {visibles.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-border py-3.5">
+            <div className="min-w-0 flex-1 basis-52">
+              <p className="text-lg font-semibold leading-tight">{r.nombre}</p>
+              <p className="truncate text-text-muted">
+                {[r.memberId, r.email].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            {estadoDe(r) === "cancelada" ? (
+              <span className="text-text-muted">Canceló su sitio</span>
+            ) : puedeMarcar ? (
+              <Marcadores
+                reservaId={r.id}
+                nombre={r.nombre}
+                actual={estadoDe(r)}
+                onCambio={(estado) => setEstados((s) => ({ ...s, [r.id]: estado }))}
+                onError={setError}
+              />
+            ) : (
+              <span>{{ asistio: "Llegó", ausente: "No vino", confirmada: "Apuntada", cancelada: "" }[estadoDe(r)]}</span>
+            )}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
 
 function Marcadores({
   reservaId,
+  nombre,
   actual,
   onCambio,
   onError,
 }: {
   reservaId: string;
-  actual: ReservaAdmin["estado"];
-  onCambio: (estado: ReservaAdmin["estado"]) => void;
+  nombre: string;
+  actual: Estado;
+  onCambio: (estado: Estado) => void;
   onError: (mensaje: string | null) => void;
 }) {
   const [pendiente, iniciar] = useTransition();
 
   function marcar(estado: "asistio" | "ausente") {
-    // Si ya está en ese estado, el clic lo devuelve a «confirmada»: pasar lista
-    // a mano incluye equivocarse.
+    // Si ya está en ese estado, el toque lo deshace: pasar lista incluye equivocarse.
     const destino = actual === estado ? "confirmada" : estado;
-    const previo = actual;
-
     onError(null);
     onCambio(destino);
-
     iniciar(async () => {
       const r = await marcarAsistencia({ reservaId, estado: destino });
       if (!r.ok) {
-        onCambio(previo);
+        onCambio(actual);
         onError(r.error);
       }
     });
   }
 
+  const base =
+    "btn-pill inline-flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap border-[1.5px] px-4 font-semibold transition-colors sm:flex-none";
+
   return (
-    <span className="flex justify-end gap-1.5">
-      <Button
+    <div className="flex w-full gap-2 sm:w-auto">
+      <button
         type="button"
-        size="md"
-        variant={actual === "asistio" ? "forest" : "terciario"}
         aria-pressed={actual === "asistio"}
-        aria-label="Marcar que asistió"
+        aria-label={`${nombre} llegó`}
         disabled={pendiente}
         onClick={() => marcar("asistio")}
+        className={cn(base, actual === "asistio" ? "border-forest bg-forest text-avena" : "border-espresso/30 hover:border-forest")}
       >
-        <CheckIcon size={15} />
-      </Button>
-      <Button
+        <CheckIcon size={18} />
+        Llegó
+      </button>
+      <button
         type="button"
-        size="md"
-        variant={actual === "ausente" ? "secundario" : "terciario"}
         aria-pressed={actual === "ausente"}
-        aria-label="Marcar que no vino"
+        aria-label={`${nombre} no vino`}
         disabled={pendiente}
         onClick={() => marcar("ausente")}
+        className={cn(base, actual === "ausente" ? "border-danger bg-danger text-surface" : "border-espresso/30 hover:border-danger")}
       >
-        <CerrarIcon size={15} />
-      </Button>
-    </span>
+        <CerrarIcon size={18} />
+        No vino
+      </button>
+    </div>
   );
 }

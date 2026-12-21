@@ -1,143 +1,103 @@
-"use client";
-
+import type { Metadata } from "next";
 import Image from "next/image";
-import { useLang } from "@/lib/i18n";
-import { PageHero } from "@/components/PageHero";
-import { Reveal } from "@/components/Reveal";
-import { SITE } from "@/lib/site";
-import { PinIcon, CupIcon, ChatIcon } from "@/components/icons";
 
-/* Mapa embebido de Google. Es una utilidad funcional, no un asset visual de marca:
-   no existe forma local de renderizar un mapa navegable. Se declara aquí, fuera del
-   JSX, para no confundirlo con la carga de una imagen remota. */
-const MAPA_EMBED =
-  "https://www.google.com/maps?q=1024+Ashford+Avenue+Condado+San+Juan+Puerto+Rico&output=embed";
+import { T } from "@/components/T";
+import { EstadoLocal } from "@/components/marca/EstadoLocal";
+import { Titular } from "@/components/movimiento/Titular";
+import { MapaIsla } from "@/components/visita/MapaIsla";
+import { BRAND_ASSETS } from "@/lib/brand-assets.generated";
+import { SITE } from "@/lib/site";
+
+/** /visitanos — dónde está, cuándo abre y cómo llamar. */
+export const metadata: Metadata = {
+  title: "Visítanos",
+  description: `SIEMBRA, ${SITE.address}. Abierto todos los días, ${SITE.hours}.`,
+};
+
+const ENLACE =
+  "underline decoration-terracota decoration-2 underline-offset-[6px] transition-colors hover:text-primary-hover";
 
 export default function VisitanosPage() {
-  const { lang } = useLang();
-
   return (
-    <>
-      <PageHero
-        eyebrow={lang === "es" ? "Te esperamos" : "We're waiting for you"}
-        title={lang === "es" ? "Visítanos" : "Visit us"}
-        subtitle={
-          lang === "es"
-            ? "En el corazón de Condado, a pasos de la playa de Escambrón."
-            : "In the heart of Condado, steps from Escambrón beach."
-        }
-      />
+    <div className="bg-avena pt-[var(--alto-cabecera)] text-espresso">
+      <section className="mx-auto max-w-[90rem] px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20">
+        <h1 className="entrada entrada-1 font-display text-[clamp(3.5rem,11vw,11rem)] leading-[0.88] tracking-[-0.04em]">
+          <T es="Estamos en Condado." en="We are in Condado." />
+        </h1>
+        <div className="entrada entrada-2 mt-28 sm:mt-32">
+          <MapaIsla etiqueta="Abrir SIEMBRA en Google Maps" />
+        </div>
+      </section>
 
-      <section className="bg-leche pb-24">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-2">
-          {/* Info */}
-          <Reveal>
-            <div className="space-y-8">
-              {/* Dirección */}
-              <div className="rounded-2xl border border-espresso/10 bg-white/60 p-7">
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-terracota">
-                  <PinIcon size={16} /> {lang === "es" ? "Dirección" : "Address"}
-                </h3>
-                <a
-                  href={SITE.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 block font-display text-2xl font-medium text-espresso underline-offset-4 hover:underline"
-                >
-                  {SITE.address}
-                </a>
-              </div>
-
-              {/* Horario */}
-              <div className="rounded-2xl border border-espresso/10 bg-white/60 p-7">
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-terracota">
-                  <CupIcon size={16} /> {lang === "es" ? "Horario" : "Hours"}
-                </h3>
-                <p className="mt-3 font-display text-2xl font-medium text-espresso">{SITE.hours}</p>
-                <p className="mt-1 text-sm text-espresso/55">
-                  {lang === "es" ? "Todos los días" : "Every day"}
-                </p>
-              </div>
-
-              {/* Contacto */}
-              <div className="rounded-2xl border border-espresso/10 bg-white/60 p-7">
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-terracota">
-                  <ChatIcon size={16} /> {lang === "es" ? "Contacto" : "Contact"}
-                </h3>
-                <div className="mt-3 space-y-2.5">
-                  <a
-                    href={`tel:${SITE.phone.replace(/[^\d]/g, "")}`}
-                    className="block font-display text-2xl font-medium text-espresso underline-offset-4 hover:underline"
-                  >
-                    {SITE.phone}
-                  </a>
-                  <a
-                    href={SITE.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block font-semibold text-olive underline-offset-4 hover:underline"
-                  >
-                    {SITE.instagram} ↗
-                  </a>
-                </div>
-              </div>
-
-              {/* CTA */}
+      <section className="bg-surface">
+        <dl className="mx-auto grid max-w-[90rem] gap-12 px-5 py-20 sm:px-8 md:grid-cols-[1.5fr_1fr_1fr] md:gap-10 sm:py-24">
+          <div>
+            <dt className="text-text-muted">
+              <T es="Dirección" en="Address" />
+            </dt>
+            <dd className="mt-2 max-w-md font-display text-3xl leading-tight sm:text-4xl">
+              {SITE.address}
+            </dd>
+            <dd className="mt-5 text-lg font-semibold">
+              <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+                <T es="Abrir en Google Maps" en="Open in Google Maps" />
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">
+              <T es="Todos los días" en="Every day" />
+            </dt>
+            <dd className="mt-2 font-display text-3xl leading-tight sm:text-4xl">{SITE.hours}</dd>
+            <dd className="mt-5 text-lg font-semibold">
+              <EstadoLocal />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">
+              <T es="Llámanos" en="Call us" />
+            </dt>
+            <dd className="mt-2 font-display text-3xl leading-tight sm:text-4xl">
+              <a href={`tel:${SITE.phone.replace(/[^\d]/g, "")}`}>{SITE.phone}</a>
+            </dd>
+            <dd className="mt-5 text-lg font-semibold">
               <a
-                href={SITE.mapsUrl}
+                href={SITE.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block btn-pill bg-terracota px-8 py-4 text-center text-sm font-bold uppercase tracking-widest text-surface shadow-warm transition-all hover:scale-[1.02] hover:bg-espresso"
+                className={ENLACE}
               >
-                {lang === "es" ? "Abrir en Google Maps" : "Open in Google Maps"}
+                {SITE.instagram}
               </a>
-            </div>
-          </Reveal>
-
-          {/* Mapa + foto */}
-          <Reveal delay={0.12}>
-            <div className="space-y-6">
-              <div className="overflow-hidden rounded-lg border border-espresso/10 shadow-soft">
-                {/* Mapa funcional, no un asset de marca: no hay forma local de
-                    renderizar un mapa navegable. */}
-                <iframe
-                  title="Siembra Cafe — 1024 Ashford Avenue, Condado"
-                  src={MAPA_EMBED}
-                  width="100%"
-                  height="380"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-              </div>
-              <Image
-                src="/brand/fotos/siembra-coffee-y-matcha.webp"
-                alt="Siembra Cafe & Matcha Bar"
-                width={800}
-                height={500}
-                className="w-full rounded-lg object-cover shadow-soft"
-              />
-            </div>
-          </Reveal>
-        </div>
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      {/* ─── Franja The Wellness Hub ─── */}
-      <section className="grain bg-forest py-16 text-center text-leche">
-        <div className="mx-auto max-w-2xl px-6">
-          <Reveal>
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-matcha">
-              {SITE.wellnessHub}
-            </p>
-            <p className="mt-4 font-display text-2xl font-light italic text-avena sm:text-3xl">
-              {lang === "es"
-                ? "Siembra es el corazón gastronómico del Wellness Hub en Escambrón."
-                : "Siembra is the culinary heart of the Wellness Hub in Escambrón."}
-            </p>
-          </Reveal>
+      <section className="grid bg-forest text-avena lg:grid-cols-2">
+        <div className="relative aspect-[5/4] overflow-hidden lg:aspect-auto lg:min-h-[40rem]">
+          <Image
+            src={BRAND_ASSETS.siembraCoffeeYMatcha.src}
+            alt="Un café y un matcha de SIEMBRA al sol, entre palmas"
+            fill
+            sizes="(max-width: 1024px) 100vw, 60vw"
+            className="foto-acerca object-cover"
+          />
+        </div>
+        <div className="flex flex-col justify-center px-5 py-16 sm:px-8 lg:px-[max(3rem,6vw)]">
+          <Titular
+            className="font-display text-[clamp(2.5rem,5vw,5rem)] leading-[0.95] tracking-[-0.035em]"
+            es="A pasos de la playa de Escambrón."
+            en="Steps from Escambrón beach."
+          />
+          <p className="mt-6 max-w-md text-lg leading-relaxed">
+            <T
+              es="SIEMBRA es el corazón gastronómico de The Wellness Hub. Ven antes de nadar, después de correr o cuando te haga falta una pausa."
+              en="SIEMBRA is the culinary heart of The Wellness Hub. Come before a swim, after a run or whenever you need a break."
+            />
+          </p>
         </div>
       </section>
-    </>
+    </div>
   );
 }

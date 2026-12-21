@@ -3,6 +3,7 @@
 import { useLang } from "@/lib/i18n";
 import { PageHero } from "@/components/PageHero";
 import { Reveal } from "@/components/Reveal";
+import { LeafIcon } from "@/components/icons";
 import {
   EXPERIENCIA_DIA,
   WELLNESS_PROGRAM,
@@ -18,7 +19,6 @@ export default function ExperienciaPage() {
   return (
     <>
       <PageHero
-        eyebrow={lang === "es" ? "Más que un café" : "More than a café"}
         title={lang === "es" ? "La Experiencia" : "The Experience"}
         subtitle={
           lang === "es"
@@ -28,23 +28,23 @@ export default function ExperienciaPage() {
       />
 
       {/* ─── UN DÍA EN SIEMBRA (timeline) ─── */}
-      <section className="bg-leche pb-24">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8">
-          <Reveal className="mb-12 text-center">
-            <h2 className="font-display text-3xl font-medium text-espresso sm:text-4xl">
+      <section className="bg-leche py-24">
+        <div className="mx-auto max-w-[90rem] px-5 sm:px-8">
+          <Reveal className="mb-12">
+            <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-none tracking-[-0.03em] text-espresso">
               {lang === "es" ? "Un día con nosotros" : "A day with us"}
             </h2>
           </Reveal>
 
           <div className="relative">
             {/* línea vertical */}
-            <div className="absolute left-[7.5rem] top-2 hidden h-full w-px bg-terracota/25 sm:block" />
+            <div className="absolute left-[8.8rem] top-2 hidden h-full w-px bg-terracota/25 sm:block" />
 
             <div className="space-y-6">
               {EXPERIENCIA_DIA.map((e, i) => (
                 <Reveal key={i} delay={i * 0.08}>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-8">
-                    <div className="w-24 shrink-0 text-right">
+                    <div className="w-28 shrink-0 sm:text-right">
                       <span className="font-display text-2xl font-medium text-terracota">{e.hora}</span>
                     </div>
                     <div className="relative hidden sm:block">
@@ -66,12 +66,12 @@ export default function ExperienciaPage() {
 
       {/* ─── PROGRAMAS ─── */}
       <section className="bg-forest py-24 text-leche">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <Reveal className="mb-14 text-center">
-            <h2 className="font-display text-3xl font-medium sm:text-4xl">
+        <div className="mx-auto max-w-[90rem] px-5 sm:px-8">
+          <Reveal className="mb-14">
+            <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-none tracking-[-0.03em]">
               {lang === "es" ? "Programas" : "Programs"}
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-leche/70">
+            <p className="mt-5 max-w-xl text-lg text-leche/70">
               {lang === "es"
                 ? "Actividades para el cuerpo y la mente, abiertas a toda la comunidad."
                 : "Activities for body and mind, open to the whole community."}
@@ -88,7 +88,7 @@ export default function ExperienciaPage() {
                 <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {WELLNESS_PROGRAM.map((w, i) => (
                     <li key={i} className="flex items-center gap-2.5 text-sm text-leche/85">
-                      <span className="text-matcha">✦</span> {t(w)}
+                      <LeafIcon size={16} className="shrink-0 text-teatree" /> {t(w)}
                     </li>
                   ))}
                 </ul>
@@ -98,13 +98,13 @@ export default function ExperienciaPage() {
             {/* Sports */}
             <Reveal delay={0.12}>
               <div className="rounded-lg border border-leche/15 bg-leche/5 p-8">
-                <h3 className="font-display text-2xl font-medium text-mustard">
+                <h3 className="font-display text-2xl font-medium text-avena">
                   {lang === "es" ? "Sports Program" : "Sports Program"}
                 </h3>
                 <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {SPORTS_PROGRAM.map((s, i) => (
                     <li key={i} className="flex items-center gap-2.5 text-sm text-leche/85">
-                      <span className="text-mustard">✦</span> {t(s)}
+                      <LeafIcon size={16} className="shrink-0 text-teatree" /> {t(s)}
                     </li>
                   ))}
                 </ul>
@@ -116,12 +116,9 @@ export default function ExperienciaPage() {
 
       {/* ─── CALENDARIO ANUAL ─── */}
       <section className="bg-leche py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <Reveal className="mb-14 text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-terracota">
-              {lang === "es" ? "Todo el año" : "All year round"}
-            </p>
-            <h2 className="mt-4 font-display text-3xl font-medium text-espresso sm:text-4xl">
+        <div className="mx-auto max-w-[90rem] px-5 sm:px-8">
+          <Reveal className="mb-14">
+            <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-none tracking-[-0.03em] text-espresso">
               {lang === "es" ? "Calendario de eventos" : "Events calendar"}
             </h2>
           </Reveal>
@@ -145,12 +142,9 @@ export default function ExperienciaPage() {
 
       {/* ─── COMPROMISO AMBIENTAL ─── */}
       <section className="bg-teatree/40 py-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-[90rem] items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-olive">
-              {lang === "es" ? "Cuidamos Escambrón" : "We care for Escambrón"}
-            </p>
-            <h2 className="mt-4 font-display text-3xl font-medium text-espresso sm:text-4xl">
+            <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-none tracking-[-0.03em] text-espresso">
               {lang === "es" ? "Compromiso ambiental" : "Environmental commitment"}
             </h2>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-espresso/75">
@@ -166,7 +160,7 @@ export default function ExperienciaPage() {
                   key={i}
                   className="flex items-center gap-3 rounded-xl border border-olive/20 bg-white/60 px-4 py-3.5 text-sm font-medium text-espresso"
                 >
-                  <span className="text-olive">🌿</span> {t(a)}
+                  <LeafIcon size={18} className="shrink-0 text-olive" /> {t(a)}
                 </li>
               ))}
             </ul>

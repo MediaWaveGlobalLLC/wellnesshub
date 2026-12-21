@@ -1,141 +1,207 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Card } from "@/components/ui/Surface";
-import { NotaDeDatoAusente, TarjetaMetrica } from "@/components/admin/TarjetaMetrica";
-import { actorPuede, exigirAdmin } from "@/lib/services/admin-service";
-import { obtenerResumen } from "@/lib/services/admin-consultas";
-import { serie } from "@/lib/services/metricas";
+import { InterruptorProducto } from "@/components/admin/catalogo/InterruptorProducto";
+import { RefrescoSolo } from "@/components/admin/marco/RefrescoSolo";
+import { Buscador, Cabecera } from "@/components/admin/ui/Cabecera";
+import { Espera } from "@/components/admin/ui/Espera";
+import { ButtonLink } from "@/components/ui/Button";
+import { CheckIcon, FlechaIcon } from "@/components/icons";
+import { diaLargo, diaYHora } from "@/lib/admin/formato";
+import { obtenerCatalogoAdmin } from "@/lib/catalogo/service";
 import { formatearDolares, formatearPuntos } from "@/lib/loyalty";
-import { CupIcon, GiftIcon, UserIcon, WalletIcon } from "@/components/icons";
+import { obtenerResumen } from "@/lib/services/admin-consultas";
+import { actorPuede, exigirAdmin } from "@/lib/services/admin-service";
+import { listarCanjesPendientes } from "@/lib/services/lealtad-admin";
+import { listarColaPedidos, listarEventos } from "@/lib/services/operaciones";
 
 export const metadata: Metadata = {
-  title: "Administración",
+  title: "Panel",
   robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
 
-/** Porcentaje legible, sin decimales inútiles. */
-function porcentaje(parte: number, total: number): string {
-  if (total === 0) return "—";
-  return `${Math.round((parte / total) * 100)}%`;
-}
-
-/** /admin — el estado del negocio de un vistazo. */
+/** /admin — qué hay que atender ahora, y desde aquí mismo. */
 export default async function AdminPage() {
   // El layout ya autorizó, pero se repite: una página no debe depender de que
   // alguien más la haya protegido.
   const actor = await exigirAdmin();
   if (!actor) redirect("/");
 
-  const r = await obtenerResumen();
-
-  // Un empleado ve el resumen de miembros, no las cifras de dinero: cuánto
-  // factura el negocio no es información de mostrador.
+  // Cuánto factura el negocio no es información de mostrador: a un empleado ni
+  // se le pide a la base.
   const verNegocio = actorPuede(actor, "ver_negocio");
 
-  // La tendencia solo se pide si se va a pintar.
-  const altas = verNegocio ? await serie("altas", "30d") : null;
+  const [pedidos, canjes, categorias, eventos, r] = await Promise.all([
+    listarColaPedidos(),
+    listarCanjesPendientes(),
+    obtenerCatalogoAdmin(),
+    listarEventos(),
+    verNegocio ? obtenerResumen() : null,
+  ]);
+
+  const agotados = categorias.flatMap((c) => c.productos).filter((p) => !p.archivado && !p.disponible);
+  const evento = eventos.proximos.find((e) => e.publicado);
+  const hoy = diaLargo(new Date());
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <TarjetaMetrica
-          etiqueta="Miembros"
-          valor={formatearPuntos(r.miembros)}
-          nota={`${r.miembros30d} en los últimos 30 días · ${porcentaje(r.conMarketing, r.miembros)} acepta marketing`}
-          serie={altas ?? undefined}
-          icono={<UserIcon size={18} />}
-        />
+      <RefrescoSolo segundos={45} />
+      <Cabecera titulo="Hoy en Siembra" descripcion={hoy.charAt(0).toUpperCase() + hoy.slice(1)} />
 
-        <TarjetaMetrica
-          etiqueta="Activación"
-          valor={porcentaje(r.perfilVisitado, r.miembros)}
-          nota={`${r.perfilVisitado} de ${r.miembros} han entrado a su perfil alguna vez. ${r.correoConfirmado} confirmaron el correo.`}
-          icono={<CupIcon size={18} />}
-        />
+      <Buscador
+        accion="/admin/usuarios"
+        etiqueta="Buscar un cliente"
+        placeholder="Buscar un cliente"
+      />
 
-        {verNegocio && (
-          <TarjetaMetrica
-            etiqueta="Crédito en circulación"
-            valor={formatearDolares(r.saldoTotalCents)}
-            nota={`Dinero que el negocio debe en producto, repartido en ${r.walletsConSaldo} cuenta${r.walletsConSaldo === 1 ? "" : "s"}.`}
-            icono={<WalletIcon size={18} />}
-          />
-        )}
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* Pedidos: lo que de verdad no puede esperar. */}
+        <section className="rounded-md bg-forest p-6 text-avena sm:p-8">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="font-display text-2xl">Pedidos por atender</h2>
+            <p className="font-display text-[4.5rem] leading-[0.75] tabular-nums">{pedidos.length}</p>
+          </div>
+          {pedidos.length === 0 ? (
+            <p className="mt-6 flex items-center gap-2 border-t border-avena/25 pt-5 text-lg">
+              <CheckIcon size={22} />
+              Todo entregado
+            </p>
+          ) : (
+            <ul className="mt-6 border-t border-avena/25">
+              {pedidos.slice(0, 4).map((p) => (
+                <li key={p.id} className="flex items-baseline justify-between gap-4 border-b border-avena/25 py-3.5">
+                  <span className="min-w-0">
+                    <strong className="block truncate text-lg">{p.persona ?? p.email ?? p.numero}</strong>
+                    <span className="block truncate">{p.lineas}</span>
+                  </span>
+                  <Espera desde={p.pagado} sobreVerde className="shrink-0" />
+                </li>
+              ))}
+            </ul>
+          )}
+          <ButtonLink href="/admin/pedidos" variant="claro" className="mt-6">
+            {pedidos.length > 4 ? `Ver los ${pedidos.length}` : "Abrir pedidos"}
+            <FlechaIcon size={20} />
+          </ButtonLink>
+        </section>
 
-        {verNegocio && (
-          <TarjetaMetrica
-            etiqueta="Gift cards vendidas"
-            valor={formatearDolares(r.giftcardsGmvCents)}
-            nota={`${r.pedidosPagados} de ${r.pedidosTotales} pedidos llegaron a pagarse.`}
-            icono={<GiftIcon size={18} />}
-          />
-        )}
+        <div className="space-y-6">
+          <Bloque titulo="Recompensas por entregar" total={canjes.length} href="/admin/recompensas" enlace="Entregar">
+            {canjes.length === 0
+              ? "Nadie está esperando una recompensa."
+              : canjes.slice(0, 3).map((c) => (
+                  <p key={c.id} className="flex justify-between gap-3 py-1.5">
+                    <span className="truncate">
+                      {c.nombre}, {c.persona ?? c.email ?? "sin nombre"}
+                    </span>
+                    <strong className="shrink-0 text-espresso">{c.codigo}</strong>
+                  </p>
+                ))}
+          </Bloque>
+
+          <Bloque titulo="Agotados" total={agotados.length} href="/admin/catalogo" enlace="Ver la carta">
+            {agotados.length === 0
+              ? "Todo lo de la carta se puede pedir."
+              : agotados.slice(0, 4).map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-3">
+                    <span className="truncate font-semibold text-espresso">{p.nombre}</span>
+                    <InterruptorProducto id={p.id} nombre={p.nombre} disponible={false} />
+                  </div>
+                ))}
+          </Bloque>
+
+          <Bloque titulo="Próximo evento" href="/admin/eventos" enlace="Ver eventos">
+            {evento ? (
+              <>
+                <strong className="block text-lg text-espresso">{evento.titulo}</strong>
+                {diaYHora(evento.iniciaAt)} · {evento.confirmadas}
+                {evento.aforo ? ` de ${evento.aforo}` : ""} {evento.confirmadas === 1 ? "reserva" : "reservas"}
+              </>
+            ) : (
+              "No hay ningún evento publicado."
+            )}
+          </Bloque>
+        </div>
       </div>
 
-      {verNegocio && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <NotaDeDatoAusente titulo="Sin canjear">
-            <p>
-              Hay <strong>{formatearDolares(r.giftcardsBreakageCents)}</strong> en{" "}
-              {r.giftcardsSinCanjear} gift card{r.giftcardsSinCanjear === 1 ? "" : "s"} que nadie ha
-              usado todavía. Es dinero ya cobrado que sigue pendiente de servirse.
-            </p>
-          </NotaDeDatoAusente>
-
-          {/*
-            El cero más peligroso del panel. `orders` existe pero nadie la
-            escribe: sin punto de venta conectado no hay ventas de cafetería que
-            contar. Un «$0.00» sin esta explicación se lee como «no vendimos
-            nada» en vez de «esto todavía no se mide».
-          */}
-          <NotaDeDatoAusente titulo="Ventas del local">
-            <p>
-              Todavía <strong>no se miden</strong>. La web no está conectada al punto de venta, así
-              que aquí no aparece lo que se vende en el mostrador. El único ingreso que este panel
-              ve son las gift cards.
-            </p>
-          </NotaDeDatoAusente>
-        </div>
-      )}
-
-      <Card className="mt-6 p-6">
-        <h2 className="font-display text-xl text-espresso">Cómo trabajar aquí</h2>
-        <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-text-muted">
-          <li>
-            <strong className="text-espresso">Todo ajuste deja rastro.</strong> El motivo es
-            obligatorio y queda en la auditoría con quién lo hizo, el antes y el después.
-          </li>
-          <li>
-            <strong className="text-espresso">Puntos y crédito son distintos.</strong> Los puntos
-            dan nivel y recompensas; el crédito es dinero de tienda.
-          </li>
-          <li>
-            <strong className="text-espresso">El código de una gift card no se puede recuperar.</strong>{" "}
-            En la base solo vive su hash. Se ven los últimos cuatro para identificarla.
-          </li>
-        </ul>
-
-        <div className="mt-6 flex flex-wrap gap-5">
-          <Link
-            href="/admin/usuarios"
-            className="text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-primary-hover underline underline-offset-4"
-          >
-            Buscar un usuario
-          </Link>
-          {verNegocio && (
+      {r && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-espresso pb-2.5">
+            <h2 className="font-display text-2xl">El negocio</h2>
             <Link
               href="/admin/metricas"
-              className="text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-primary-hover underline underline-offset-4"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-hover underline-offset-4 hover:underline"
             >
-              Ver todas las métricas
+              Ver todas las cifras
+              <FlechaIcon size={18} />
             </Link>
-          )}
-        </div>
-      </Card>
+          </div>
+          <dl className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+            <Cifra nombre="Clientes" valor={formatearPuntos(r.miembros)} nota={`${r.miembros30d} nuevos en 30 días`} />
+            <Cifra
+              nombre="Saldo de clientes"
+              valor={formatearDolares(r.saldoTotalCents)}
+              nota={`Por servir, en ${r.walletsConSaldo} ${r.walletsConSaldo === 1 ? "cuenta" : "cuentas"}`}
+            />
+            <Cifra
+              nombre="Gift cards vendidas"
+              valor={formatearDolares(r.giftcardsGmvCents)}
+              nota={`${formatearDolares(r.giftcardsBreakageCents)} sin usar todavía`}
+            />
+            <Cifra
+              nombre="Lista de correo"
+              valor={formatearPuntos(r.suscriptores)}
+              nota={`${formatearPuntos(r.conMarketing)} clientes aceptan promociones`}
+            />
+          </dl>
+          <p className="mt-5 text-text-muted">
+            Lo que se cobra en la caja del local no aparece aquí: la web no está conectada a ella.
+          </p>
+        </section>
+      )}
     </>
+  );
+}
+
+function Bloque({
+  titulo,
+  total,
+  href,
+  enlace,
+  children,
+}: {
+  titulo: string;
+  total?: number;
+  href: string;
+  enlace: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-md bg-surface p-5 shadow-card sm:p-6">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-display text-xl">
+          {titulo}
+          {!!total && <span className="ml-2.5 tabular-nums text-primary-hover">{total}</span>}
+        </h2>
+        <Link href={href} className="-my-2 shrink-0 py-2 font-semibold text-primary-hover underline-offset-4 hover:underline">
+          {enlace}
+        </Link>
+      </div>
+      <div className="mt-2.5 text-text-muted">{children}</div>
+    </section>
+  );
+}
+
+function Cifra({ nombre, valor, nota }: { nombre: string; valor: string; nota: string }) {
+  return (
+    <div className="border-b border-border py-5">
+      <dt className="font-semibold">{nombre}</dt>
+      <dd className="mt-1 font-display text-4xl leading-tight tracking-[-0.02em]">{valor}</dd>
+      <dd className="mt-1 text-text-muted">{nota}</dd>
+    </div>
   );
 }

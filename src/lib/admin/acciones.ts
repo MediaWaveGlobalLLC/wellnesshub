@@ -356,6 +356,8 @@ export async function guardarRecompensa(datos: unknown): Promise<Resultado> {
   revalidatePath("/admin/recompensas");
   // Lo que ve el cliente cambia en el momento.
   revalidatePath("/puntos");
+  revalidatePath("/club");
+  revalidatePath("/");
 
   return {
     ok: true,
@@ -698,6 +700,8 @@ export async function aplicarRegla(datos: unknown): Promise<Resultado> {
  */
 function revalidarLealtad() {
   revalidatePath("/admin/lealtad");
+  revalidatePath("/club");
+  revalidatePath("/");
   revalidatePath("/perfil");
 }
 

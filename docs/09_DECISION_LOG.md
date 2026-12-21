@@ -9,6 +9,7 @@ Toda desviación del contrato debe documentarse aquí antes de implementarse.
 | 2026-07-29 | DEC-003 | Generar la iconografía de línea con Higgsfield | No existe set de iconos en el material entregado | Alto (iconografía nueva) | Ninguno | Dueño del proyecto |
 | 2026-07-29 | DEC-004 | Corregir falsos positivos de `scripts/validate-design-system.mjs` | El validador es inejecutable tal cual | Ninguno | Ninguno | Dueño del proyecto |
 | 2026-07-29 | DEC-005 | Resolver las contradicciones mockup ↔ Brand Book a favor del Brand Book | `CLAUDE.md` §1 asigna la identidad al Brand Book | Medio | Ninguno | Dueño del proyecto |
+| 2026-12-21 | DEC-016 | Rebranding de toda la web y del panel, con movimiento en GSAP y Lenis | Pedido expreso del dueño del proyecto: web llamativa y fluida, panel fácil de usar | Muy alto | Ninguno en datos ni en cobros | Dueño del proyecto (pendiente de su visto bueno a las capturas) |
 
 ---
 
@@ -262,6 +263,38 @@ Toda desviación del contrato debe documentarse aquí antes de implementarse.
   | Mensaje en pantalla | Añade «si ya tienes una con ese correo, inicia sesión o recupera tu contraseña» | Sigue sin confirmar si el correo existe —eso permitiría enumerar usuarios—, pero apunta a la salida: «ya tengo cuenta» es de lejos el motivo más frecuente y no se le ocurre a nadie solo |
 
 - **Consecuencias:** una prueba comprueba que veinte altas seguidas desde la misma IP pasan y la veintiuna no. **Desbloqueo inmediato sin desplegar:** `delete from public.rate_limit_hits where accion = 'registro';`
+
+### DEC-016 — Rebranding de la web y del panel
+
+- **Estado:** pedida por el dueño del proyecto el 2026-12-21. Hecha en la rama `feat/rebranding-2026`; no pasa a producción hasta que apruebe las capturas.
+- **Contexto:** pidió un rebranding completo con la estructura de la web de Starbucks y el estilo de SIEMBRA, animaciones con GSAP, y que el panel, «lo más importante», fuera fácil de usar. Es la aprobación escrita que exige `CLAUDE.md` para rediseñar.
+- **Decisión:**
+
+  | Punto | Decisión | Por qué |
+  |---|---|---|
+  | Qué se toma de la referencia | Solo la **estructura**: bloques a sangre, menú por secciones, club de puntos, carril de productos | Logotipo, fotos, textos y colores ajenos son de su dueño. Todo lo visible sale del Brand Book y de los assets oficiales |
+  | Identidad | Los diez colores, Droid Serif y Poppins, sin cambios | El design lock sigue en pie: `validate:design` pasa sin tocar el validador |
+  | Movimiento | GSAP (ScrollTrigger, SplitText) y Lenis, con un solo reloj | Pedido expreso. Lenis **no** corre en `/admin` ni en `/pedir`: donde se trabaja o se paga, el scroll es el del navegador |
+  | Movimiento reducido | Sin animación y con todo el contenido visible | Gate de accesibilidad (`docs/07`). El texto nunca parte de opacidad 0 sin red |
+  | Página nueva | `/club` | Los puntos solo se explicaban dentro de la cuenta. Lee niveles, reglas y recompensas de la base |
+  | Mapa de `/visitanos` | La isla de granos con un enlace a Google Maps | El mapa incrustado salía en blanco en producción: la CSP no permite ese marco, y abrirla por un adorno no compensa |
+  | Promo de bienvenida en la portada | Retirada | Anunciaba una bebida gratis que DEC-013 ya había quitado |
+
+- **Panel (`/admin`):**
+
+  | Antes | Ahora |
+  |---|---|
+  | Portada con métricas | «Hoy en Siembra»: pedidos, recompensas y agotados, y se resuelven desde ahí |
+  | Una tabla por producto con siete controles | Un interruptor «Hay / Agotado» y un botón «Editar» que lo abre todo junto |
+  | Un producto retirado no se podía recuperar | Pestaña «Quitados» con «Devolver a la carta» |
+  | Motivo escrito a mano en cada cambio | Se elige de una lista; en lo que no mueve dinero viene puesto |
+  | Historial con claves internas | Frases en español, con el antes y el después |
+  | Menú que no cabía en un teléfono | Barra inferior con lo diario y «Más» para el resto |
+  | Formularios que se vaciaban al fallar | Conservan lo escrito y dicen en español qué falta |
+
+- **Lo que no cambia:** las RPC, las políticas RLS, los permisos por rol, el cobro y los importes. No hay migraciones. El panel llama a las mismas server actions, con los mismos motivos obligatorios en el historial.
+- **Alternativas consideradas:** copiar la web de referencia tal cual (descartada: es la marca de otro) y dejar el panel como estaba (descartada por el dueño).
+- **Consecuencias:** tres dependencias nuevas (`gsap`, `@gsap/react`, `lenis`). Los baselines visuales de `tests/visual` hay que regenerarlos cuando se apruebe.
 
 ## Plantilla
 

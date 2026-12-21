@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { crearClienteServicio } from "@/lib/supabase/admin";
 import type { Rol } from "./permisos";
 
@@ -371,8 +373,12 @@ export type PedidoEnCola = {
   lineas: string | null;
 };
 
-/** La cola de la barra: pagado y sin entregar, lo más viejo primero. */
-export async function listarColaPedidos(): Promise<PedidoEnCola[]> {
+/**
+ * La cola de la barra: pagado y sin entregar, lo más viejo primero.
+ *
+ * Con `cache`: el menú la necesita para el contador y la página para pintarla.
+ */
+export const listarColaPedidos = cache(async (): Promise<PedidoEnCola[]> => {
   const { data, error } = await servicio().rpc("admin_pedidos_cola");
   if (error) throw new Error(`No se pudo leer la cola: ${error.message}`);
 
@@ -404,4 +410,4 @@ export async function listarColaPedidos(): Promise<PedidoEnCola[]> {
     email: p.email,
     lineas: p.lineas,
   }));
-}
+});

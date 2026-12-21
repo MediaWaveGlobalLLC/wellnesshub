@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Card } from "@/components/ui/Surface";
+import { Ayuda, Cabecera } from "@/components/admin/ui/Cabecera";
 import { EmptyState } from "@/components/states";
 import { BarrasHorizontales, GraficaLinea } from "@/components/admin/graficas/Grafica";
 import { SelectorRango } from "@/components/admin/SelectorRango";
-import { TarjetaMetrica } from "@/components/admin/TarjetaMetrica";
 import { variacion } from "@/components/admin/graficas/escala";
 import { exigirDuena } from "@/lib/services/admin-service";
 import { esRangoValido, RANGOS, type ClaveRango } from "@/lib/services/metricas";
@@ -18,10 +17,9 @@ import {
   serieVisitas,
 } from "@/lib/services/visitas";
 import { formatearPuntos } from "@/lib/loyalty";
-import { GraficaIcon, LupaIcon, PinIcon, StarIcon } from "@/components/icons";
 
 export const metadata: Metadata = {
-  title: "Visitas · Administración",
+  title: "Visitas · Panel",
   robots: { index: false, follow: false },
 };
 
@@ -83,138 +81,78 @@ export default async function VisitasPage({
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl text-espresso">Visitas</h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Cuánta gente entra en la web, qué mira y de dónde llega.
-          </p>
-        </div>
+      <Cabecera titulo="Visitas a la web" descripcion="Cuánta gente entra, qué mira y de dónde llega.">
         <SelectorRango base="/admin/visitas" actual={rango} />
-      </div>
+      </Cabecera>
 
       {!hayAlgo ? (
-        <Card className="mt-6 p-8">
-          <EmptyState
-            titulo="Todavía no hay visitas contadas"
-            descripcion="La cuenta empieza el día que esto se publica: no hay histórico anterior porque antes no se medía nada. Si acabas de desplegar, dale unas horas."
-          />
-        </Card>
+        <EmptyState
+          titulo="Todavía no hay visitas contadas"
+          descripcion="La cuenta empieza cuando esto se publica. Vuelve en unas horas."
+        />
       ) : (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <TarjetaMetrica
-              etiqueta="Visitas"
-              valor={formatearPuntos(resumen.total)}
-              nota={comparacion(resumen.total, resumen.totalAnterior, RANGOS[rango].dias)}
-              serie={serie}
-              icono={<GraficaIcon size={18} />}
-            />
-
-            <TarjetaMetrica
-              etiqueta="Llegadas de fuera"
-              valor={formatearPuntos(totalDeFuera)}
-              nota="Aperturas cuyo enlace no venía de esta misma web. Es la gente que llega, no la que ya estaba dentro."
-              icono={<PinIcon size={18} />}
-            />
-
-            <TarjetaMetrica
-              etiqueta="Páginas vistas"
-              valor={formatearPuntos(resumen.rutas)}
-              nota="Páginas distintas que alguien abrió en el periodo."
-              icono={<LupaIcon size={18} />}
-            />
-
-            <TarjetaMetrica
-              etiqueta="Hora punta"
-              valor={resumen.horaPunta === null ? "—" : franjaHoraria(resumen.horaPunta)}
-              nota="La franja del día con más tráfico, en hora de Puerto Rico. Útil para decidir cuándo publicar."
-              icono={<StarIcon size={18} />}
-            />
-          </div>
-
-          <Card className="mt-5 p-5 sm:p-6">
-            <h2 className="font-display text-xl text-espresso">Visitas por periodo</h2>
-            <p className="mt-1 text-sm leading-relaxed text-text-muted">
-              Cada punto es el total de páginas abiertas en ese periodo. Los días sin visitas se
-              dibujan como cero, no desaparecen: un martes flojo tiene que verse como un valle, no
-              esfumarse y hacer que la curva parezca continua.
+          <section className="rounded-md bg-surface p-5 shadow-card sm:p-7">
+            <h2 className="font-semibold">Visitas</h2>
+            <p className="mt-1 font-display text-6xl leading-tight tracking-[-0.03em]">
+              {formatearPuntos(resumen.total)}
             </p>
-            <div className="mt-5">
+            <p className="mt-1.5 text-text-muted">
+              {comparacion(resumen.total, resumen.totalAnterior, RANGOS[rango].dias)}
+            </p>
+            <div className="mt-6">
               <GraficaLinea serie={serie} titulo="Visitas por periodo" formato={NUMERO} />
             </div>
-          </Card>
+            <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-border pt-5 sm:grid-cols-3">
+              <Dato nombre="Llegaron de fuera" valor={formatearPuntos(totalDeFuera)} />
+              <Dato nombre="Páginas distintas" valor={formatearPuntos(resumen.rutas)} />
+              <Dato
+                nombre="Hora con más gente"
+                valor={resumen.horaPunta === null ? "—" : franjaHoraria(resumen.horaPunta)}
+              />
+            </dl>
+          </section>
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <Card className="p-5 sm:p-6">
-              <h2 className="font-display text-xl text-espresso">Páginas más vistas</h2>
-              <p className="mt-1 text-sm leading-relaxed text-text-muted">
-                Qué está mirando la gente.
-              </p>
-              <div className="mt-5">
-                <BarrasHorizontales
-                  serie={rutas}
-                  titulo="Páginas más vistas en el periodo"
-                  formato={NUMERO}
-                />
-              </div>
-            </Card>
-
-            <Card className="p-5 sm:p-6">
-              <h2 className="font-display text-xl text-espresso">De dónde llega la gente</h2>
-              <p className="mt-1 text-sm leading-relaxed text-text-muted">
-                Solo las llegadas de fuera. «Directo» es quien escribió la dirección, la tenía
-                guardada o llegó desde una app que no dice de dónde viene.
-              </p>
-              <div className="mt-5">
-                <BarrasHorizontales
-                  serie={deFuera.map((o) => ({
-                    etiqueta: NOMBRE_ORIGEN[o.origen],
-                    valor: o.visitas,
-                  }))}
-                  titulo="Procedencia del tráfico"
-                  formato={NUMERO}
-                />
-              </div>
-            </Card>
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+            <section className="rounded-md bg-surface p-5 shadow-card sm:p-7">
+              <h2 className="mb-5 font-display text-2xl">Páginas más vistas</h2>
+              <BarrasHorizontales serie={rutas} titulo="Páginas más vistas en el periodo" formato={NUMERO} />
+            </section>
+            <section className="rounded-md bg-surface p-5 shadow-card sm:p-7">
+              <h2 className="mb-5 font-display text-2xl">De dónde llegan</h2>
+              <BarrasHorizontales
+                serie={deFuera.map((o) => ({ etiqueta: NOMBRE_ORIGEN[o.origen], valor: o.visitas }))}
+                titulo="Procedencia del tráfico"
+                formato={NUMERO}
+              />
+            </section>
           </div>
         </>
       )}
 
-      <Card tono="avena" className="mt-5 p-5">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-espresso">
-          Qué mide esto exactamente
+      <Ayuda titulo="Qué se cuenta exactamente">
+        <p>
+          <strong>Visitas, no personas.</strong> No guardamos nada de quien entra, así que no se puede
+          saber si dos visitas son de la misma persona.
         </p>
-        <ul className="mt-2 space-y-2 text-sm leading-relaxed text-espresso/80">
-          <li>
-            <strong>Visitas, no visitantes.</strong> No se guarda ninguna cookie, ninguna dirección
-            IP ni ninguna huella de navegador, así que no hay forma de saber si dos visitas son de
-            la misma persona. Por eso aquí no verás «usuarios únicos»: sería un número inventado.
-          </li>
-          <li>
-            <strong>Se cuentan aperturas de página.</strong> Es decir: alguien escribe la dirección,
-            pincha un enlace desde fuera, recarga o llega desde Instagram. Moverse por la web una
-            vez dentro no vuelve a sumar, porque el sitio cambia de página sin recargar y esas
-            peticiones no se distinguen de las que el navegador hace por su cuenta para adelantar
-            trabajo. Se prefiere quedarse corto antes que inflar el número con páginas que nadie
-            llegó a mirar.
-          </li>
-          <li>
-            <strong>Sin robots.</strong> Se filtran rastreadores, comprobaciones de estado y
-            escáneres. Se mira su identificación para descartarlos y no se guarda.
-          </li>
-          <li>
-            <strong>Sin el panel.</strong> Tus propias visitas a esta administración no se cuentan.
-          </li>
-          <li>
-            <strong>No cuadra con Vercel, y está bien.</strong> El panel de Vercel también cuenta
-            visitas y siempre dará un número distinto: mide lo que el navegador consigue reportar
-            —y se pierde con bloqueadores—, mientras que esto cuenta lo que el servidor sirve.
-            Vercel te da país y dispositivo, que aquí no hay; aquí ves a quien bloquea scripts, que
-            allí no aparece. No hay que cuadrarlas.
-          </li>
-        </ul>
-      </Card>
+        <p>
+          Cuenta cada vez que alguien abre la web. Moverse de una página a otra ya dentro no vuelve a
+          sumar. No se cuentan los robots ni tus visitas a este panel.
+        </p>
+        <p>
+          «Directo» es quien escribió la dirección, la tenía guardada o llegó desde una app que no dice
+          de dónde viene. El número de Vercel será distinto porque se mide de otra manera.
+        </p>
+      </Ayuda>
     </>
+  );
+}
+
+function Dato({ nombre, valor }: { nombre: string; valor: string }) {
+  return (
+    <div>
+      <dt className="text-text-muted">{nombre}</dt>
+      <dd className="font-display text-3xl">{valor}</dd>
+    </div>
   );
 }

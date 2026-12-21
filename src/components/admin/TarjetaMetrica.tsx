@@ -29,7 +29,7 @@ export function TarjetaMetrica({
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-text-muted">
+        <p className="text-[0.95rem] font-semibold text-espresso">
           {etiqueta}
         </p>
         {icono && <span className="shrink-0 text-terracota">{icono}</span>}
@@ -37,7 +37,7 @@ export function TarjetaMetrica({
 
       <p className="mt-2 font-display text-3xl leading-none text-espresso">{valor}</p>
 
-      {nota && <p className="mt-2 text-xs leading-relaxed text-text-muted">{nota}</p>}
+      {nota && <p className="mt-2 text-sm leading-relaxed text-text-muted">{nota}</p>}
 
       {serie && serie.length >= 2 && (
         <div className="mt-3">
@@ -65,7 +65,7 @@ export function NotaDeDatoAusente({
 }) {
   return (
     <Card tono="avena" className="p-5">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-espresso">
+      <p className="font-semibold text-espresso">
         {titulo}
       </p>
       <div className="mt-2 text-sm leading-relaxed text-espresso/80">{children}</div>

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-
-import { Button } from "@/components/ui/Button";
-import { Field, Checkbox } from "@/components/ui/Field";
+import { useAccion } from "@/components/admin/marco/Avisos";
+import { Cajon, CuerpoCajon, PieCajon } from "@/components/admin/ui/Cajon";
 import { Textarea } from "@/components/admin/ui/Campos";
-import { CheckIcon } from "@/components/icons";
-import { crearEvento, editarEvento, type Resultado } from "@/lib/admin/acciones";
+import { BotonConfirmar, Formulario } from "@/components/admin/ui/Formulario";
+import { Button } from "@/components/ui/Button";
+import { Checkbox, Field } from "@/components/ui/Field";
+import { PapeleraIcon } from "@/components/icons";
+import { borrarEvento, crearEvento, editarEvento } from "@/lib/admin/acciones";
 import type { EventoAdmin } from "@/lib/services/operaciones";
 
 /**
@@ -15,9 +15,7 @@ import type { EventoAdmin } from "@/lib/services/operaciones";
  *
  * Las fechas se escriben con `datetime-local`, que NO lleva zona horaria: lo
  * que teclea la persona es hora de pared. El servidor la interpreta siempre en
- * hora de Puerto Rico (`validation/operaciones.ts`), no en la del navegador —la
- * diferencia entre programar un taller a las seis de la tarde en Condado y a
- * las seis de la tarde de donde esté quien lo crea.
+ * hora de Puerto Rico (`validation/operaciones.ts`), no en la del navegador.
  */
 
 /** ISO → «2026-08-14T18:00» en hora de Puerto Rico, que es lo que espera el campo. */
@@ -41,136 +39,128 @@ function paraCampo(iso: string | null): string {
 
 export function FormularioEvento({
   evento,
-  onListo,
+  onCerrar,
 }: {
   /** Sin evento, es un alta. */
   evento?: EventoAdmin;
-  onListo?: () => void;
+  onCerrar: () => void;
 }) {
-  const router = useRouter();
-  const [pendiente, iniciar] = useTransition();
-  const [resultado, setResultado] = useState<Resultado | null>(null);
-
-  const campos = resultado && !resultado.ok ? (resultado.campos ?? {}) : {};
-
-  function enviar(fd: FormData) {
-    setResultado(null);
-    iniciar(async () => {
-      const comun = {
-        titulo: String(fd.get("titulo") ?? ""),
-        descripcion: String(fd.get("descripcion") ?? ""),
-        iniciaAt: String(fd.get("iniciaAt") ?? ""),
-        terminaAt: String(fd.get("terminaAt") ?? ""),
-        lugar: String(fd.get("lugar") ?? ""),
-        aforo: String(fd.get("aforo") ?? ""),
-        reason: String(fd.get("motivo") ?? ""),
-      };
-
-      const r = evento
-        ? await editarEvento({ ...comun, eventoId: evento.id })
-        : await crearEvento({ ...comun, publicado: fd.get("publicado") === "on" });
-
-      setResultado(r);
-      if (r.ok) {
-        router.refresh();
-        onListo?.();
-      }
-    });
-  }
+  const { ejecutar, pendiente, error, campos } = useAccion();
+  const sinReservas =
+    evento && evento.confirmadas + evento.asistieron + evento.ausentes + evento.canceladas === 0;
 
   return (
-    <form action={enviar} className="space-y-4">
-      <Field
-        label="Título"
-        name="titulo"
-        required
-        defaultValue={evento?.titulo}
-        error={campos.titulo?.[0]}
-        ayuda={
-          evento
-            ? "Cambiar el título NO cambia la dirección del evento: quien ya lo compartió sigue llegando."
-            : "La dirección del evento se saca de aquí."
-        }
-      />
+    <Cajon titulo={evento ? evento.titulo : "Nuevo evento"} onCerrar={onCerrar}>
+      <Formulario
+        className="flex flex-1 flex-col"
+        onEnviar={(fd) => {
+          const texto = (campo: string) => String(fd.get(campo) ?? "");
+          const comun = {
+            titulo: texto("titulo"),
+            descripcion: texto("descripcion"),
+            iniciaAt: texto("iniciaAt"),
+            terminaAt: texto("terminaAt"),
+            lugar: texto("lugar"),
+            aforo: texto("aforo"),
+            reason: evento ? "Se editan los datos del evento" : "Evento nuevo",
+          };
+          ejecutar(
+            () =>
+              evento
+                ? editarEvento({ ...comun, eventoId: evento.id })
+                : crearEvento({ ...comun, publicado: fd.get("publicado") === "on" }),
+            onCerrar
+          );
+        }}
+      >
+        <CuerpoCajon>
+          <Field
+            label="Nombre del evento"
+            name="titulo"
+            required
+            defaultValue={evento?.titulo}
+            placeholder="Taller de matcha"
+            error={campos.titulo?.[0]}
+            ayuda={evento ? "Quien ya compartió el enlace seguirá llegando, aunque lo cambies." : undefined}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Empieza"
+              name="iniciaAt"
+              type="datetime-local"
+              required
+              defaultValue={paraCampo(evento?.iniciaAt ?? null)}
+              error={campos.iniciaAt?.[0]}
+            />
+            <Field
+              label="Termina (opcional)"
+              name="terminaAt"
+              type="datetime-local"
+              defaultValue={paraCampo(evento?.terminaAt ?? null)}
+              error={campos.terminaAt?.[0]}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Lugar"
+              name="lugar"
+              defaultValue={evento?.lugar ?? "SIEMBRA Condado"}
+              error={campos.lugar?.[0]}
+            />
+            <Field
+              label="¿Cuántas personas caben?"
+              name="aforo"
+              inputMode="numeric"
+              defaultValue={evento?.aforo != null ? String(evento.aforo) : ""}
+              placeholder="Sin límite"
+              error={campos.aforo?.[0]}
+              ayuda="Vacío es sin límite."
+            />
+          </div>
+          <Textarea
+            label="Descripción (opcional)"
+            name="descripcion"
+            rows={5}
+            defaultValue={evento?.descripcion ?? ""}
+            placeholder="Qué se hace, qué hay que traer y si tiene costo."
+            error={campos.descripcion?.[0]}
+          />
+          {!evento && <Checkbox name="publicado" label="Publicarlo ya en la web" />}
 
-      <Textarea
-        label="Descripción"
-        name="descripcion"
-        rows={3}
-        defaultValue={evento?.descripcion ?? ""}
-        error={campos.descripcion?.[0]}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Empieza"
-          name="iniciaAt"
-          type="datetime-local"
-          required
-          defaultValue={paraCampo(evento?.iniciaAt ?? null)}
-          error={campos.iniciaAt?.[0]}
-          ayuda="Hora de Puerto Rico."
-        />
-        <Field
-          label="Termina"
-          name="terminaAt"
-          type="datetime-local"
-          defaultValue={paraCampo(evento?.terminaAt ?? null)}
-          error={campos.terminaAt?.[0]}
-          ayuda="Opcional."
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Lugar"
-          name="lugar"
-          defaultValue={evento?.lugar ?? "SIEMBRA Condado"}
-          error={campos.lugar?.[0]}
-        />
-        <Field
-          label="Aforo"
-          name="aforo"
-          inputMode="numeric"
-          defaultValue={evento?.aforo != null ? String(evento.aforo) : ""}
-          error={campos.aforo?.[0]}
-          ayuda="Vacío = sin límite de plazas."
-        />
-      </div>
-
-      <Field
-        label="Motivo del cambio"
-        name="motivo"
-        required
-        minLength={6}
-        error={campos.reason?.[0]}
-        ayuda="Queda en la auditoría."
-      />
-
-      {!evento && (
-        <Checkbox name="publicado" label="Publicarlo ya en la web" defaultChecked={false} />
-      )}
-
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" cargando={pendiente}>
-          {evento ? "Guardar cambios" : "Crear evento"}
-        </Button>
-        {onListo && (
-          <Button type="button" variant="terciario" onClick={onListo}>
+          {evento && (
+            <div className="border-t border-border pt-4">
+              {sinReservas ? (
+                <BotonConfirmar
+                  pregunta="Se borra para siempre."
+                  confirmar="Sí, borrar"
+                  cargando={pendiente}
+                  onConfirmar={() =>
+                    ejecutar(
+                      () => borrarEvento({ eventoId: evento.id, reason: "Se borra, no tenía reservas" }),
+                      onCerrar
+                    )
+                  }
+                >
+                  <PapeleraIcon size={18} />
+                  Borrar evento
+                </BotonConfirmar>
+              ) : (
+                <p className="text-text-muted">
+                  Ya se apuntó gente, así que no se puede borrar. Puedes ocultarlo de la web.
+                </p>
+              )}
+            </div>
+          )}
+        </CuerpoCajon>
+        <PieCajon error={error}>
+          <Button type="submit" cargando={pendiente}>
+            {evento ? "Guardar cambios" : "Crear evento"}
+          </Button>
+          <Button type="button" variant="terciario" onClick={onCerrar}>
             Cancelar
           </Button>
-        )}
-      </div>
-
-      {resultado && (
-        <p
-          role={resultado.ok ? "status" : "alert"}
-          className={`flex items-start gap-1.5 text-sm ${resultado.ok ? "text-olive" : "text-danger"}`}
-        >
-          {resultado.ok && <CheckIcon size={15} />}
-          {resultado.ok ? resultado.mensaje : resultado.error}
-        </p>
-      )}
-    </form>
+        </PieCajon>
+      </Formulario>
+    </Cajon>
   );
 }

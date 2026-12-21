@@ -138,7 +138,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-boton);
   border: 1.5px solid currentColor;
   padding: 0.35rem 1rem;
   font-size: 0.72rem;
@@ -152,7 +152,7 @@ body {
    tokens.controls.buttonMinHeight. El display y el espaciado los sigue decidiendo
    cada consumidor, así que sustituir `rounded-full` por `btn-pill` no altera layout. */
 .btn-pill {
-  border-radius: 9999px;
+  border-radius: var(--radio-boton);
   min-height: var(--button-min-height);
 }
 
@@ -255,6 +255,285 @@ body {
   .reveal.reveal-visible,
   .flecha-scroll,
   .steam-path {
+    animation: none;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Rebranding 2026 — DEC-016
+
+   Regla de movimiento: el CSS deja la página terminada y GSAP anima hacia ese
+   estado (`src/lib/gsap.ts`). Nada nace invisible desde el servidor.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --radio-boton: 4px;
+  --alto-cabecera: 4.75rem;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Lenis toma el control del desplazamiento: el suavizado nativo se apaga. */
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+main {
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Cambio de página: solo opacidad. Un `transform` aquí rompería los `fixed`. */
+@keyframes pagina-entra {
+  from {
+    opacity: 0;
+  }
+}
+.pagina-entra {
+  animation: pagina-entra 420ms ease-out backwards;
+}
+
+/* ── Botón con relleno que sube ───────────────────────────────────────────── */
+.btn-fluido {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color var(--motion-slow) var(--curva),
+    border-color var(--motion-slow) var(--curva),
+    transform var(--motion-fast) ease-out;
+}
+.btn-fluido::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: var(--relleno, var(--color-espresso));
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--motion-slow) var(--curva);
+}
+.btn-fluido:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .btn-fluido:hover:not(:disabled)::before {
+    transform: scaleY(1);
+  }
+}
+
+/* Enlace de texto con filete que se redibuja. */
+.enlace-vivo {
+  position: relative;
+  padding-bottom: 0.3rem;
+}
+.enlace-vivo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: right;
+  transition: transform var(--motion-slow) var(--curva);
+}
+@media (hover: hover) {
+  .enlace-vivo:hover::after {
+    animation: filete 700ms var(--curva);
+  }
+}
+@keyframes filete {
+  0% { transform: scaleX(1); transform-origin: right; }
+  45% { transform: scaleX(0); transform-origin: right; }
+  46% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.hero-titular {
+  font-size: min(19.6vw, 40svh);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+@media (min-width: 1024px) {
+  .hero-titular {
+    font-size: min(18.6vw, 38svh);
+  }
+}
+.hero-escena {
+  transition: color 700ms var(--curva);
+}
+@keyframes hero-abre {
+  from { clip-path: circle(0% at var(--foco-x, 70%) var(--foco-y, 48%)); }
+  to { clip-path: circle(150% at var(--foco-x, 70%) var(--foco-y, 48%)); }
+}
+.hero-capa-entra {
+  animation: hero-abre 1100ms var(--curva) backwards;
+}
+.hero-producto {
+  visibility: hidden;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 30px 24px color-mix(in srgb, var(--color-espresso) 30%, transparent));
+}
+.hero-producto[data-activo="true"] {
+  visibility: visible;
+}
+@keyframes flota {
+  0%, 100% { transform: translateY(-1.2%) rotate(-0.7deg); }
+  50% { transform: translateY(1.2%) rotate(0.7deg); }
+}
+.flota {
+  animation: flota 7s ease-in-out infinite;
+}
+@keyframes letra-sube {
+  from { transform: translateY(105%); }
+}
+.letra {
+  display: inline-block;
+  animation: letra-sube 1000ms var(--curva) backwards;
+  animation-delay: calc(var(--i) * 38ms);
+}
+
+/* Ventana por la que sube cada palabra. El relleno deja sitio al trazo alto de
+   la «b»; el margen negativo lo descuenta del interlineado. */
+.linea-titular {
+  display: block;
+  overflow: hidden;
+  padding: 0.14em 0.06em 0.05em 0.02em;
+  margin: -0.14em 0 -0.05em -0.04em;
+}
+/* El producto. En teléfono va encima del lema y lo pisa por abajo; en
+   escritorio se apoya sobre «bienestar», a la derecha de «Siembra». */
+.hero-puntero {
+  position: relative;
+  flex: 1;
+  min-height: 36svh;
+  margin-bottom: -0.34em;
+  transform: translate3d(calc(var(--px, 0) * -26px), calc(var(--py, 0) * -16px), 0);
+  transition: transform 600ms ease-out;
+}
+@media (min-width: 1024px) {
+  .hero-puntero {
+    position: absolute;
+    right: 0;
+    bottom: 0.62em;
+    width: 36%;
+    height: 1.98em;
+    margin: 0;
+    min-height: 0;
+  }
+}
+
+/* ── Arco: el medio sol del logotipo, como marco de foto ──────────────────── */
+.arco {
+  border-radius: 999px 999px 0 0;
+  overflow: hidden;
+}
+
+/* ── Bloques que se apilan ────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .bloque-pila {
+    position: sticky;
+    top: var(--alto-cabecera);
+    min-height: calc(100svh - var(--alto-cabecera));
+  }
+}
+
+/* ── Carril horizontal ────────────────────────────────────────────────────── */
+.carril {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.carril::-webkit-scrollbar {
+  display: none;
+}
+.carril > * {
+  scroll-snap-align: start;
+}
+
+.asoma {
+  transition: transform 900ms var(--curva);
+}
+@media (hover: hover) {
+  .group:hover .asoma {
+    transform: translateY(-5%) rotate(-3deg);
+  }
+}
+
+/* ── Abanico de tarjetas ──────────────────────────────────────────────────── */
+.abanico > :first-child {
+  transform: rotate(-9deg) translate(-7%, 4%);
+}
+.abanico > :last-child {
+  transform: rotate(6deg) translate(7%, -5%);
+}
+/* ── Sitio para lo que GSAP mueve con el scroll ───────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .manifiesto {
+    height: 230svh;
+  }
+  .manifiesto-dentro {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
+}
+/* La máscara de SplitText recorta justo por el interlineado, que aquí es menor
+   que la letra: el relleno salva tildes y descendentes. */
+.linea-mask {
+  padding-block: 0.16em;
+  margin-block: -0.16em;
+}
+
+/* ── Panel ────────────────────────────────────────────────────────────────── */
+.cajon {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(36rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--color-espresso);
+  background: var(--color-surface);
+}
+.cajon[open] {
+  animation: cajon-entra 320ms var(--curva);
+}
+.cajon::backdrop {
+  background: color-mix(in srgb, var(--color-espresso) 50%, transparent);
+}
+@keyframes cajon-entra {
+  from { transform: translateX(3rem); opacity: 0; }
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+@keyframes aviso-entra {
+  from { transform: translateY(1rem); opacity: 0; }
+}
+.aviso-entra {
+  animation: aviso-entra 260ms var(--curva);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cajon[open],
+  .aviso-entra,
+  .flota,
+  .letra,
+  .pagina-entra,
+  .hero-capa-entra {
     animation: none;
   }
 }

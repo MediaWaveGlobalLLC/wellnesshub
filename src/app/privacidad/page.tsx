@@ -41,7 +41,6 @@ export const metadata: Metadata = {
 export default function PrivacidadPage() {
   return (
     <DocumentoLegal
-      eyebrow="Legal"
       titulo="Política de Privacidad"
       descripcion="Qué guardamos, por qué, y qué puedes pedirnos que hagamos con ello."
       actualizado="30 de julio de 2026"
